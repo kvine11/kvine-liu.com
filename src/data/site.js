@@ -27,7 +27,7 @@ export const bands = [
         title: "Job Agent",
         year: "2026 — Present",
         description: "An automated job application filler.",
-        tags: ["Python", "Claude Code", "Notion API", "LaTeX"],
+        tags: ["Python", "Chrome MCP", "Grounded Generation"],
       },
       {
         title: "BruinPlan",
