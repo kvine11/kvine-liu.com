@@ -24,6 +24,12 @@ export const bands = [
     name: "Projects",
     entries: [
       {
+        title: "Job Agent",
+        year: "2026 — Present",
+        description: "An automated job application filler.",
+        tags: ["Python", "Claude Code", "Notion API", "LaTeX"],
+      },
+      {
         title: "BruinPlan",
         year: "2026 — Present",
         meta: "UCLA DevX · Lead Developer",
