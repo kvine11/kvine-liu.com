@@ -1,0 +1,32 @@
+/* Direction B: instrument panel. Graphite ground, phosphor-amber accent,
+   Archivo on its width axis, Martian Mono for readouts. */
+[data-variant="telemetry"] {
+  --color-bg: #111214;
+  --color-ink: #e9e7e2;
+  --color-divider: color-mix(in srgb, #e9e7e2 14%, transparent);
+  --color-label: color-mix(in srgb, #e9e7e2 52%, transparent);
+  --color-nav: color-mix(in srgb, #e9e7e2 74%, transparent);
+  --color-accent: #e8a33d;
+  --font-sans: "Archivo", system-ui, sans-serif;
+  --font-mono: "Martian Mono", ui-monospace, monospace;
+}
+
+:root[data-theme="light"] [data-variant="telemetry"] {
+  --color-bg: #ecebe6;
+  --color-ink: #17181a;
+  --color-divider: color-mix(in srgb, #17181a 16%, transparent);
+  --color-label: color-mix(in srgb, #17181a 66%, transparent);
+  --color-nav: color-mix(in srgb, #17181a 76%, transparent);
+  --color-accent: #8f5400;
+}
+
+[data-variant="telemetry"] .tm-wide {
+  font-stretch: 125%;
+}
+
+/* Entry titles and band headings run condensed against the wide name. */
+[data-variant="telemetry"] h2,
+[data-variant="telemetry"] h3 {
+  font-stretch: 78%;
+  font-weight: 500;
+}

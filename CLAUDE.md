@@ -80,6 +80,10 @@ Defaults to `shown = true` if `IntersectionObserver` is unsupported, and immedia
 
 Deliberately **not** applied to `Hero` — the first thing a user sees on load shouldn't fade in; `Reveal` is for content encountered by scrolling, which is exactly why it matters more as more projects get added to `site.js`.
 
+## Design variants (test-ux branch only)
+
+`src/variants/` holds three directions under evaluation, picked by `?v=` in the URL (`refined`, `telemetry`, `drafting`; anything else renders the current site). `pickVariant` in `src/variants/index.js` does the mapping and `src/main.jsx` lazy-loads the variant's `App`. A dev-only switcher (`VariantSwitcher`, gated on `import.meta.env.DEV`) sits bottom-left. Each variant overrides the tokens on a `[data-variant="<key>"]` wrapper (with a `:root[data-theme="light"]` block) and reuses the shared components and `site.js`. `parseYears` (`src/variants/years.js`) drives the telemetry timeline and the refined "Now" line. This is not for `main` as-is: once a direction is picked, fold it into the real components and delete the rest, including the extra Google Fonts families in `index.html`.
+
 ## Layout Notes
 
 The container is 840px (`App.jsx`) — narrower than the original 1180px draft, closer to a text document than a landing page.
