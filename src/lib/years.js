@@ -9,3 +9,11 @@ export function parseYears(year, current = new Date().getFullYear()) {
   const end = ongoing ? current : b ? parseInt(b, 10) : start;
   return { start, end, ongoing };
 }
+
+/** Titles of every entry still running, in page order — the hero's "Now" line. */
+export function nowTitles(bands) {
+  return bands
+    .flatMap((band) => band.entries)
+    .filter((entry) => entry.title && parseYears(entry.year).ongoing)
+    .map((entry) => entry.title);
+}

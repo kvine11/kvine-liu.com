@@ -28,11 +28,15 @@ export default function Projects() {
             const number = String(i + 1).padStart(2, "0");
             return (
               <Reveal key={entry.title ?? `${band.id}-${number}`}>
-                {entry.title ? (
-                  <ProjectEntry {...entry} number={number} />
-                ) : (
-                  <PlaceholderEntry number={number} />
-                )}
+                {/* lg+: hang the number column (44px + 48px gap) into the
+                    margin so titles line up with the hero text. */}
+                <div className="lg:-ml-23">
+                  {entry.title ? (
+                    <ProjectEntry {...entry} number={number} />
+                  ) : (
+                    <PlaceholderEntry number={number} />
+                  )}
+                </div>
                 <FadingRule />
               </Reveal>
             );
