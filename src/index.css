@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Design tokens: true-neutral grayscale, no accent color. Hierarchy comes
+/* Design tokens: true-neutral grayscale plus one link accent. Hierarchy comes
    from ink opacity alone, which is why nearly every utility here reads as
    `ink/NN`. @theme is what turns these into utilities — --color-ink becomes
    text-ink / bg-ink / border-ink, --radius-md becomes rounded-md. */
@@ -13,7 +13,10 @@
      differ per ground: 48% ink clears AA on #0f0f0f and reads ~3:1 on
      cream. So these two are tokens (text-label, text-nav), not ink/NN. */
   --color-label: color-mix(in srgb, #f4f4f4 48%, transparent);
-  --color-nav: color-mix(in srgb, #f4f4f4 60%, transparent);
+  --color-nav: color-mix(in srgb, #f4f4f4 72%, transparent);
+
+  /* The one accent: fountain-pen ink. Links only — arrows and hover. */
+  --color-accent: #8aa9e8;
 
   /* Sans for everything readable; mono for the small uppercase labels. */
   --font-sans: "Schibsted Grotesk", system-ui, sans-serif;
@@ -33,7 +36,8 @@
   --color-ink: #1b1917;
   --color-divider: color-mix(in srgb, #1b1917 14%, transparent);
   --color-label: color-mix(in srgb, #1b1917 65%, transparent);
-  --color-nav: color-mix(in srgb, #1b1917 68%, transparent);
+  --color-nav: color-mix(in srgb, #1b1917 74%, transparent);
+  --color-accent: #2b4a9a;
 }
 
 :root {
@@ -202,30 +206,8 @@
   mix-blend-mode: multiply;
 }
 
-/* Per-letter entrance. BandHeading adds this only once the heading is in
-   view, so it can't play behind the fold; delay is set inline per letter. */
-.band-letter {
-  display: inline-block;
-  opacity: 0;
-  transform: translateY(14px);
-  animation: band-letter 0.7s cubic-bezier(0.22, 0.7, 0.24, 1) forwards;
-}
-
-@keyframes band-letter {
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  /* The global rule zeroes durations, which would strand .band-letter at
-     opacity 0; land it explicitly. The cursor pool only exists to move. */
-  .band-letter {
-    opacity: 1;
-    transform: none;
-  }
-
+  /* The cursor pool only exists to move. */
   .ground-cursor {
     display: none;
   }

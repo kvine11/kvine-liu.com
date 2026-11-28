@@ -6,14 +6,14 @@ export default function Contact() {
     <Reveal>
       <footer
         id="contact"
-        className="grid grid-cols-1 gap-6 px-6 pt-24 pb-16 md:grid-cols-[44px_minmax(0,1fr)] md:gap-12 md:px-16 md:pt-24 md:pb-[72px]"
+        className="grid grid-cols-1 gap-6 px-6 pt-24 pb-16 md:grid-cols-[44px_minmax(0,1fr)] md:gap-12 md:px-16 md:pt-24 md:pb-18"
       >
         {/* The 44px track lines this label up with the project numbers; the
             label itself runs on into the 48px gutter rather than wrapping. */}
-        <span className="font-mono text-[11px] whitespace-nowrap tracking-[0.16em] uppercase text-label">
+        <span className="font-mono text-xs whitespace-nowrap text-label">
           Say hi
         </span>
-        <div className="flex min-w-0 flex-wrap items-baseline gap-x-[22.4px] gap-y-3 text-[15px]">
+        <div className="flex min-w-0 flex-wrap items-baseline gap-x-6 gap-y-3 text-[15px]">
           {contactLinks.map((link) => (
             <a
               key={link.href}
@@ -22,7 +22,7 @@ export default function Contact() {
               rel="noreferrer"
               // ::after pads the tap target to 44px tall; the underline
               // and focus ring stay on the text.
-              className="relative border-b border-transparent pb-0.5 text-ink transition-colors duration-150 ease-out after:absolute after:inset-x-0 after:-inset-y-[9px] hover:border-ink/40"
+              className="relative border-b border-transparent pb-0.5 text-ink transition-colors duration-150 ease-out after:absolute after:inset-x-0 after:-inset-y-[9px] hover:border-accent"
             >
               {link.label}
             </a>
