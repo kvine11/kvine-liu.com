@@ -88,6 +88,15 @@ export const bands = [
     name: "Research",
     entries: [
       {
+        title: "ARIA",
+        year: "2026",
+        meta: "UCLA · ENGR 1ML",
+        description:
+          "Recreating results from Ask Your Advisor: Learning When to Consult Stronger Models in Agentic Systems.",
+        tags: ["Ollama", "Qwen2.5-Coder", "Monte Carlo RL"],
+        href: "https://github.com/kvine11/aria",
+      },
+      {
         title: "Rewards Redemption Optimizer",
         year: "2025",
         meta: "Rove Miles (YC24) · Harvard Ventures Tech",
