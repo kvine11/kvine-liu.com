@@ -73,14 +73,6 @@ export const bands = [
         description: "A tiny neural network built from scratch.",
         tags: ["Python", "PyTorch"],
       },
-      {
-        title: "YouthWell",
-        year: "2025",
-        meta: "Code4Hope Hackathon · Top 10 of 250+ teams",
-        description: "A mental health platform for teens.",
-        tags: ["React", "JavaScript"],
-        href: "https://vkmyth.github.io/YouthWell/",
-      },
     ],
   },
   {
