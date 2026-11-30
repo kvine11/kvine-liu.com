@@ -89,7 +89,7 @@ export const bands = [
     entries: [
       {
         title: "ARIA",
-        year: "2026",
+        year: "2026 — Present",
         meta: "UCLA · ENGR 1ML",
         description:
           "Recreating results from Ask Your Advisor: Learning When to Consult Stronger Models in Agentic Systems.",
