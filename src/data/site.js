@@ -28,6 +28,7 @@ export const bands = [
         year: "2026 — Present",
         description: "An automated job application filler.",
         tags: ["Python", "Chrome MCP", "Grounded Generation"],
+        href: "https://github.com/kvine11/job-agent",
       },
       {
         title: "BruinPlan",
