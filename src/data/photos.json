@@ -1,15 +1,19 @@
 {
-  "bruinplan/publish": {
-    "width": 2560,
-    "height": 1600
+  "bruinplan/plan": {
+    "width": 1600,
+    "height": 1001
+  },
+  "bruinplan/progress": {
+    "width": 1600,
+    "height": 669
   },
   "bruinplan/reupload": {
     "width": 2560,
     "height": 1600
   },
   "bruinplan/share": {
-    "width": 2560,
-    "height": 1600
+    "width": 1600,
+    "height": 1001
   },
   "dsp/ami-social": {
     "width": 3000,
@@ -27,12 +31,12 @@
     "width": 1840,
     "height": 1150
   },
-  "job-agent/prep": {
-    "width": 2160,
-    "height": 1350
+  "job-agent/move": {
+    "width": 1600,
+    "height": 1001
   },
-  "job-agent/why": {
-    "width": 1920,
-    "height": 1200
+  "job-agent/score": {
+    "width": 1600,
+    "height": 1001
   }
 }
