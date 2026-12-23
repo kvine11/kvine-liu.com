@@ -237,13 +237,11 @@ export default function World({ target, reducedMotion, onFail, onList, onReady, 
           </div>
           <div className="flex min-w-0 flex-1 items-center justify-between">
             <button type="button" aria-label="Previous" onClick={() => travelTo(stepStop(sim.current.here, world, -1))} className={`${BAR_BUTTON} max-md:px-2`}>
-              <kbd className={`${KEYCAP} max-md:hidden`}><Icon name="left" /></kbd>
-              <Icon name="left" className="md:hidden" />
+              <Icon name="left" />
             </button>
             <Route world={world} here={here} onPick={travelTo} />
             <button type="button" aria-label="Next" onClick={() => travelTo(stepStop(sim.current.here, world, 1))} className={`${BAR_BUTTON} max-md:px-2`}>
-              <Icon name="right" className="md:hidden" />
-              <kbd className={`${KEYCAP} max-md:hidden`}><Icon name="right" /></kbd>
+              <Icon name="right" />
             </button>
           </div>
           <span aria-hidden="true" className="mx-1 h-6 w-px flex-none bg-divider max-md:hidden" />

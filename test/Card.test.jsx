@@ -9,11 +9,11 @@ const entry = bands[1].entries.find((e) => e.title);
 afterEach(cleanup);
 
 describe("Card", () => {
-  it("shows an entry as a labelled dialog with the close button focused", () => {
+  it("shows an entry as a labelled dialog, focused itself so Tab reaches Close", () => {
     render(<Card id={slugify(entry.title)} onClose={() => {}} />);
     const dialog = screen.getByRole("dialog", { name: entry.title, hidden: true });
     expect(dialog).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Close", hidden: true })).toHaveFocus();
+    expect(dialog).toHaveFocus();
   });
 
   it("shows the board as About Kevin, with the contact links", () => {
