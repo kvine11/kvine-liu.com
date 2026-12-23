@@ -80,15 +80,28 @@ export default function Moments({ moments }) {
               </div>
             )}
             {moment.photos?.length > 0 && (
-              <div className="mt-3 grid gap-4">
-                {moment.photos.map((photo) => (
-                  <Photo key={photo.src} {...photo} />
+              <div className="mt-6 grid gap-6 px-1">
+                {moment.photos.map((photo, i) => (
+                  <Print key={photo.src} photo={photo} i={i} />
                 ))}
               </div>
             )}
           </div>
         );
       })}
+    </div>
+  );
+}
+
+// A photo mounted as a print with no title strip. A clip is played, not just
+// looked at, so like the slide deck it stays straight, taped at the corners.
+export function Print({ photo, i = 0 }) {
+  return (
+    <div
+      className={`print pb-2.5 ${photo.clip ? "print-deck" : ""}`}
+      style={photo.clip ? undefined : { "--tilt": `${TILT[i % TILT.length]}deg` }}
+    >
+      <Photo {...photo} />
     </div>
   );
 }

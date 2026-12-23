@@ -26,18 +26,18 @@ export default function ListEntry({
   const hasLinks = links && links.length > 0;
 
   return (
-    <div className="grid grid-cols-1 items-start gap-4 py-9 md:grid-cols-[160px_minmax(0,1fr)] md:gap-x-10 md:gap-y-0">
-      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 md:block">
-        <span className="block font-display text-[44px] leading-none font-medium text-ink tabular-nums">
+    <div className="grid grid-cols-1 items-start gap-3 py-8">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <span className="block font-display text-[28px] leading-none font-medium text-ink tabular-nums">
           {number}
         </span>
         {year && (
-          <span className="block font-label text-sm text-label tabular-nums md:mt-3">
+          <span className="block font-label text-sm text-label tabular-nums">
             {year}
           </span>
         )}
         {meta && (
-          <span className="block font-label text-sm text-label md:mt-1">
+          <span className="block font-label text-sm text-label">
             {meta}
           </span>
         )}
