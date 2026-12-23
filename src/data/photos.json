@@ -1,0 +1,38 @@
+{
+  "bruinplan/publish": {
+    "width": 2560,
+    "height": 1600
+  },
+  "bruinplan/reupload": {
+    "width": 2560,
+    "height": 1600
+  },
+  "bruinplan/share": {
+    "width": 2560,
+    "height": 1600
+  },
+  "dsp/ami-social": {
+    "width": 3000,
+    "height": 2250
+  },
+  "dsp/banquet": {
+    "width": 2048,
+    "height": 1536
+  },
+  "dsp/santa-monica": {
+    "width": 2048,
+    "height": 1536
+  },
+  "job-agent/board": {
+    "width": 1840,
+    "height": 1150
+  },
+  "job-agent/prep": {
+    "width": 2160,
+    "height": 1350
+  },
+  "job-agent/why": {
+    "width": 1920,
+    "height": 1200
+  }
+}

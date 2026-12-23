@@ -39,7 +39,7 @@ export default function Reveal({ children, className = "" }) {
   return (
     <div
       ref={ref}
-      className={`transition-[transform,opacity] duration-700 ease-out ${
+      className={`transition-[transform,opacity] duration-700 ease-out motion-reduce:translate-y-0 motion-reduce:transition-none ${
         shown ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
       } ${className}`}
     >

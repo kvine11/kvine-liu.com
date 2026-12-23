@@ -1,5 +1,14 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
+
+// A fixture manifest, so the photo test doesn't depend on which photos exist.
+vi.mock("../src/data/photos.json", () => ({
+  default: {
+    "dsp/banquet": { width: 2048, height: 1536 },
+    "dsp/banquet-2": { width: 1600, height: 2000 },
+  },
+}));
+
 import ProjectEntry from "../src/components/ProjectEntry";
 
 afterEach(cleanup);
@@ -60,5 +69,104 @@ describe("ProjectEntry", () => {
     ]);
     expect(rows[0].textContent).toContain("2026");
     expect(rows[0].textContent).toContain("Rebuilt");
+  });
+
+  it("renders each moment as a level-4 heading, with no image when it has no photos", () => {
+    render(
+      <ProjectEntry
+        number="01"
+        title="GRC"
+        description="A club."
+        moments={[
+          { title: "Halloween Fundraiser" },
+          { title: "Beli Case Competition" },
+        ]}
+      />
+    );
+    const moments = screen.getAllByRole("heading", { level: 4 });
+    expect(moments.map((m) => m.textContent)).toEqual([
+      "Halloween Fundraiser",
+      "Beli Case Competition",
+    ]);
+    expect(screen.queryByRole("img")).toBeNull();
+  });
+
+  it("shows a moment's slide deck in a titled frame", () => {
+    render(<ProjectEntry title="GRC" moments={[{ title: "Case", embed: "https://example.com/embed" }]} />);
+    expect(screen.getByTitle("Case slides")).toHaveAttribute("src", "https://example.com/embed");
+  });
+
+  it("keeps skills out of sight, but in reach of screen readers", () => {
+    render(<ProjectEntry title="ARIA" tags={["Ollama", "Monte Carlo RL"]} />);
+    expect(screen.queryByRole("list")).toBeNull();
+    expect(screen.getByText("Skills: Ollama, Monte Carlo RL")).toBeInTheDocument();
+  });
+
+  it("renders no description paragraph when there is no description", () => {
+    const { container } = render(
+      <ProjectEntry
+        number="01"
+        title="ProbatAI"
+        year="Winter 2027"
+        meta="Incoming"
+      />
+    );
+    // Only the meta line is a paragraph.
+    expect(
+      [...container.querySelectorAll("p")].map((p) => p.textContent)
+    ).toEqual(["Incoming"]);
+  });
+
+  it("links each photo to its full-size file and serves both widths", () => {
+    render(
+      <ProjectEntry
+        number="03"
+        title="Delta Sigma Pi"
+        moments={[
+          {
+            title: "Banquet",
+            photos: [
+              { src: "dsp/banquet", alt: "Members at banquet" },
+              { src: "dsp/banquet-2", alt: "Members on the stairs" },
+            ],
+          },
+        ]}
+      />
+    );
+    for (const [key, alt, size] of [
+      ["dsp/banquet", "Members at banquet", ["2048", "1536"]],
+      ["dsp/banquet-2", "Members on the stairs", ["1600", "2000"]],
+    ]) {
+      const link = screen.getByRole("link", { name: new RegExp(alt) });
+      expect(link).toHaveAttribute("href", `/assets/orgs/${key}-1600.webp`);
+      const img = within(link).getByRole("img", { name: alt });
+      expect(img).toHaveAttribute(
+        "srcset",
+        `/assets/orgs/${key}-800.webp 800w, /assets/orgs/${key}-1600.webp 1600w`
+      );
+      expect([img.getAttribute("width"), img.getAttribute("height")]).toEqual(
+        size
+      );
+    }
+  });
+
+  it("still renders a photo whose key is missing from the manifest, without a size", () => {
+    render(
+      <ProjectEntry
+        number="01"
+        title="Club"
+        moments={[
+          { title: "Social", photos: [{ src: "x/unknown", alt: "A photo" }] },
+        ]}
+      />
+    );
+    const img = screen.getByRole("img", { name: "A photo" });
+    expect(img).not.toHaveAttribute("width");
+  });
+
+  it("renders no number when given none, as in a world card", () => {
+    const { container } = render(<ProjectEntry title="Solo" year="2026" />);
+    expect(screen.getByRole("heading", { level: 3, name: "Solo" })).toBeTruthy();
+    expect(container.textContent).not.toMatch(/\b0\d\b/);
   });
 });
