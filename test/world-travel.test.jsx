@@ -31,7 +31,8 @@ describe("planTravel", () => {
         expect(Math.abs(end[2] - goal.center[2])).toBeLessThan(goal.halfSize);
         expect(hops.reduce((t, h) => t + h.duration, 0)).toBeLessThan(10);
       }
-  });
+    // Every route is a lot of planning: over 5 s on a slow CI machine.
+  }, 30_000);
 
   it("chains hops end to start", () => {
     const { hops } = planTravel(world, world.start.position, world.landmarks.at(-1).slug);

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useCamera } from "../src/lib/useCamera";
 
 const at = (x) => ({ x, z: 0, s: 1, fx: 0, fy: 0 });
@@ -23,6 +23,8 @@ function Page() {
 
 // jsdom has no layout: give each stop a place, and let a jump move the page.
 beforeEach(() => {
+  // A flight runs on a simulated clock, so a slow machine can't time it out.
+  vi.useFakeTimers({ toFake: ["requestAnimationFrame", "cancelAnimationFrame", "performance"] });
   window.scrollY = 0;
   history.replaceState(null, "", "/?list");
   vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{}]);
@@ -35,6 +37,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.restoreAllMocks();
   delete Element.prototype.scrollIntoView;
 });
@@ -42,20 +45,22 @@ afterEach(() => {
 const opacity = (id) => Number(document.querySelector(`#${id} [data-card]`).style.opacity);
 
 describe("a click on a link to a stop", () => {
-  it("flies straight there without lighting the stops between, and Back flies home", async () => {
+  it("flies straight there without lighting the stops between, and Back flies home", () => {
     render(<Page />);
     const between = [];
     apply.mockImplementation(() => between.push(opacity("two"), opacity("three")));
     fireEvent.click(screen.getByText("go"));
     expect(window.location.search + window.location.hash).toBe("?list#four");
     expect(document.activeElement.id).toBe("four");
-    await waitFor(() => expect(opacity("four")).toBe(1), { timeout: 3000 });
+    vi.advanceTimersByTime(3000);
+    expect(opacity("four")).toBe(1);
     expect(Math.max(...between)).toBe(0);
     expect(Element.prototype.scrollIntoView).toHaveBeenCalledOnce();
 
     history.replaceState(null, "", "/?list");
     fireEvent.popState(window);
-    await waitFor(() => expect(opacity("one")).toBe(1), { timeout: 3000 });
+    vi.advanceTimersByTime(3000);
+    expect(opacity("one")).toBe(1);
     expect(window.scrollY).toBe(0);
   });
 
