@@ -13,6 +13,7 @@ const photos = bands
   .flatMap((entry) => entry.moments ?? [])
   .flatMap((moment) => moment.photos ?? []);
 const keys = new Set(photos.map((photo) => photo.src));
+const clips = new Set(photos.filter((photo) => photo.clip).map((photo) => photo.src));
 
 async function walk(dir) {
   const files = [];
@@ -46,11 +47,20 @@ describe("site data", () => {
     }
   });
 
-  it("serves only referenced WebPs from the org photo folder", async () => {
+  it("serves only referenced WebPs and clips from the org photo folder", async () => {
     for (const file of await walk(ORGS)) {
-      expect(extname(file), file).toBe(".webp");
-      const key = file.slice(ORGS.length + 1).replace(/-(800|1600)\.webp$/, "");
-      expect(keys.has(key), `orphan: ${file}`).toBe(true);
+      const known = extname(file) === ".mp4" ? clips : keys;
+      const key = file.slice(ORGS.length + 1).replace(/(-(800|1600)\.webp|\.mp4)$/, "");
+      expect(known.has(key), `orphan: ${file}`).toBe(true);
+    }
+  });
+
+  it("has a recording of at most 1.5 MB for every clip", async () => {
+    expect(clips.size).toBeGreaterThan(0);
+    for (const key of clips) {
+      const { size } = await stat(join(ORGS, `${key}.mp4`));
+      expect(size, key).toBeGreaterThan(0);
+      expect(size, key).toBeLessThan(1.5e6);
     }
   });
 

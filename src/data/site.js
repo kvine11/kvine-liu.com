@@ -22,10 +22,12 @@ export const profile = {
 // Links: `href` makes the title the link (one destination); `links` gives
 // each destination its own labelled row. Neither is fine.
 //
-// `moments` (orgs and BruinPlan): a title, an optional caption, an optional `embed` (the
-// address of a public slide deck's embed view), optional photos. A photo's
-// `src` is a key: `npm run photos` turns the original into
-// /assets/orgs/<key>-800.webp and -1600.webp and records its size.
+// `moments`: a title, an optional caption (which makes it a section of the
+// entry's story), an optional `embed` (the address of a public slide deck's
+// embed view), optional photos. A photo's `src` is a key: `npm run photos`
+// turns the original into /assets/orgs/<key>-800.webp and -1600.webp and
+// records its size. It can have its own `caption`, and with `clip: true` it's
+// the poster of a silent recording at /assets/orgs/<key>.mp4.
 export const bands = [
   {
     id: "experience",
@@ -80,35 +82,58 @@ export const bands = [
         year: "2026 — Present",
         meta: "UCLA DevX · Lead Developer",
         description:
-          "I lead a team of 7 developers building a course planner for UCLA students. It reads a student's degree audit (DARS), works out which requirements are still open, and covers 150 majors and more than 4,000 courses.\n\nSome of the features I built myself: replacing an old audit with a new one, and publishing a plan as a read-only page that other students can star and copy into their own plans.",
+          "A UCLA degree audit (DARS) tells you which requirements you have left. It doesn't tell you when you could take them. BruinPlan reads the audit, shows what's still open, and lets a student plan it out quarter by quarter.\n\nI lead the team of 7 building it. It covers 150 majors and more than 4,000 courses.",
         tags: ["Python", "Django", "Supabase"],
-        // Real screens of the app, running on an invented student's data.
+        // The real app, running on an invented student's data.
         moments: [
           {
-            title: "Sharing a plan",
-            caption: "A published plan's page: anyone can view it, and students can star it or clone it (sample data)",
-            photos: [
-              {
-                src: "bruinplan/share",
-                alt: "A published Computer Science plan in BruinPlan, with Starred and Clone buttons above its Year 1 schedule",
-              },
-            ],
-          },
-          {
-            title: "Publishing",
-            photos: [
-              {
-                src: "bruinplan/publish",
-                alt: "BruinPlan's publish dialog open over the plan editor",
-              },
-            ],
-          },
-          {
-            title: "Replacing a degree audit",
+            title: "Reading the audit",
+            caption:
+              "Everything starts from the audit PDF. The app pulls out the courses already taken, the requirements still open, GPA, units and major, so nobody has to type in their history.\n\nI built the part that replaces an old audit with a newer one. If something in the new file can't be read, like the GPA, the last good value stays instead of being wiped.",
             photos: [
               {
                 src: "bruinplan/reupload",
                 alt: "BruinPlan's upload dialog on the profile page, with a degree audit PDF selected",
+                caption: "Uploading a newer audit (sample data)",
+              },
+            ],
+          },
+          {
+            title: "Seeing what's left",
+            caption:
+              "We draw a major's requirements as a graph, in prerequisite order. Each course is done, in progress, open to take, or blocked. Picking one lights up everything that has to come before it.",
+            photos: [
+              {
+                src: "bruinplan/progress",
+                clip: true,
+                alt: "Screen recording: clicking COM SCI 118 and then COM SCI 180 in BruinPlan's requirement graph highlights each course's chain of prerequisites",
+                caption: "Tracing what a course depends on (sample data)",
+              },
+            ],
+          },
+          {
+            title: "Planning the quarters",
+            caption:
+              "Courses drag into a grid of years and quarters, and the unit totals keep up. If a course lands before its prerequisite, the app names the one that's missing. The student can still place it anyway.",
+            photos: [
+              {
+                src: "bruinplan/plan",
+                clip: true,
+                alt: "Screen recording: dropping COM SCI 32 into the same quarter as COM SCI 31 brings up a prerequisite warning, and dropping it a quarter later works",
+                caption: "Taking a course too early, then a quarter later (sample data)",
+              },
+            ],
+          },
+          {
+            title: "Sharing a plan",
+            caption:
+              "I built publishing. A published plan gets a public page that anyone can open, and students who log in can star it or copy it into their own plans.\n\nThe page shows a saved copy, so the author can keep editing without changing what others see. Once the two differ, the editor says the published version is out of date.",
+            photos: [
+              {
+                src: "bruinplan/share",
+                clip: true,
+                alt: "Screen recording: starring a published plan in BruinPlan, then cloning it, which opens an editable copy",
+                caption: "Starring a plan, then cloning it (sample data)",
               },
             ],
           },
@@ -118,35 +143,50 @@ export const bands = [
         title: "Job Agent",
         year: "2026 — Present",
         description:
-          "An internship search that runs itself every day on my Mac. It collects new postings, pulls the full job descriptions from five applicant tracking systems, scores each one against my resume, and has Claude read and re-score the top 20.\n\nFor the best matches it drafts resume bullets and a cover letter using only facts from my resume, and tracks each one in Notion. The agent runs with a fixed list of allowed tools and treats job posts as data, never as instructions. It doesn't submit anything; I do that myself.",
+          "Most of an internship search is reading postings that turn out not to fit. Job Agent does that reading for me. It runs on my Mac every day at 11: it finds new postings, scores each one against my resume, and drafts materials for the best matches.\n\nWhat happens after that is up to me, and I'm the one who applies.",
         tags: ["Python", "Chrome MCP", "Grounded Generation"],
         // The real dashboard and ranker, running on invented postings.
         moments: [
           {
-            title: "The daily board",
-            caption: "Every posting moves from found to applied, with its score (sample postings)",
+            title: "The daily run",
+            caption:
+              "It starts from internship lists on GitHub, then goes to each company's own hiring system for the full description. It has a reader for five of them: Greenhouse, Lever, Ashby, Workday and SmartRecruiters.\n\nPostings that need three or more years of experience are dropped, and ones that vanish from the lists are marked closed.",
             photos: [
               {
                 src: "job-agent/board",
                 alt: "Job Agent's dashboard: internship cards in columns from Found to Applied, each with a fit score",
+                caption: "The board after a run (sample postings)",
               },
             ],
           },
           {
-            title: "Why it scored that way",
+            title: "Scoring in two passes",
+            caption:
+              "A script scores every posting from 0 to 100 on role, skills, location and whether my graduation year is eligible. It only matches patterns, so Claude then reads the top 20 and scores them again, and that score wins.\n\nEvery card keeps its reason, including the skills I'm missing.",
             photos: [
               {
-                src: "job-agent/why",
-                alt: "A Job Agent card opened to show the reasons for its score of 80 and the one skill it's missing",
+                src: "job-agent/score",
+                clip: true,
+                alt: "Screen recording: opening two cards on Job Agent's board to read why they scored 80 and 69, then hiding everything under 80",
+                caption: "Reading the reasons, then raising the minimum score (sample postings)",
               },
             ],
           },
           {
-            title: "Prep queue",
+            title: "Drafting the materials",
+            caption:
+              "For the ten best matches, Claude drafts three resume bullets and a cover letter, and it's told to use only facts from my resume. The script that saves them turns down any letter of 200 words or more, and never overwrites an earlier draft.",
+          },
+          {
+            title: "What it can't do",
+            caption:
+              "Nobody is watching the daily run, so Claude's limits are set outside the prompt: a short list of allowed commands, no browser and no web access. Job posts are text from strangers, so it's also told to treat them as data and ignore any instructions inside.\n\nIt never submits an application. A card I move by hand stays where I put it, and the board syncs with my Notion tracker.",
             photos: [
               {
-                src: "job-agent/prep",
-                alt: "Two internships ticked and waiting in Job Agent's prep queue",
+                src: "job-agent/move",
+                clip: true,
+                alt: "Screen recording: ticking two internships into Job Agent's prep queue, then dragging another card to Ready to submit",
+                caption: "Queueing two roles, then moving a card myself (sample postings)",
               },
             ],
           },

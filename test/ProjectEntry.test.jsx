@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { fireEvent, cleanup, render, screen, within } from "@testing-library/react";
 
 // A fixture manifest, so the photo test doesn't depend on which photos exist.
 vi.mock("../src/data/photos.json", () => ({
@@ -148,6 +148,47 @@ describe("ProjectEntry", () => {
         size
       );
     }
+  });
+
+  it("shows a clip as a silent player that loads nothing until it's played", () => {
+    render(
+      <ProjectEntry
+        title="BruinPlan"
+        moments={[
+          {
+            title: "Sharing",
+            caption: "I built this.",
+            photos: [{ src: "bruinplan/share", clip: true, alt: "Cloning a plan", caption: "Sample data" }],
+          },
+        ]}
+      />
+    );
+    const clip = screen.getByLabelText("Cloning a plan");
+    expect(clip.tagName).toBe("VIDEO");
+    expect(clip).toHaveAttribute("src", "/assets/orgs/bruinplan/share.mp4");
+    expect(clip).toHaveAttribute("poster", "/assets/orgs/bruinplan/share-1600.webp");
+    expect(clip).toHaveAttribute("preload", "none");
+    expect(clip).toHaveAttribute("controls");
+    expect(clip).not.toHaveAttribute("autoplay");
+    expect(clip.muted).toBe(true);
+    expect(screen.getByText("Sample data")).toBeInTheDocument();
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("keeps a clip's arrow keys from the world, but lets Escape through", () => {
+    const heard = [];
+    const listen = (e) => heard.push(e.key);
+    window.addEventListener("keydown", listen);
+    render(
+      <ProjectEntry
+        title="BruinPlan"
+        moments={[{ title: "Sharing", photos: [{ src: "bruinplan/share", clip: true, alt: "Clip" }] }]}
+      />
+    );
+    fireEvent.keyDown(screen.getByLabelText("Clip"), { key: "ArrowRight" });
+    fireEvent.keyDown(screen.getByLabelText("Clip"), { key: "Escape" });
+    window.removeEventListener("keydown", listen);
+    expect(heard).toEqual(["Escape"]);
   });
 
   it("still renders a photo whose key is missing from the manifest, without a size", () => {

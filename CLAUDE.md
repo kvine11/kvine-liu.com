@@ -23,7 +23,7 @@ It's delivered in three phases (PRD §11). **P1 (content baseline) is built**: t
   - `ListEntry` — one entry in the list: a stamp column (number, year, meta) beside the title, description, visible skills, moments and links. The world's cards use `ProjectEntry`; the two copy the same link rules.
   - `Roster` — every entry on the first screen, one column per wall, each a link to its entry.
   - `ProjectEntry` — one entry: number, title + year, meta, description, tags, moments, links. Everything after the title is optional.
-  - `Moments` — an org entry's moments: an `<h4>` each, optional caption, optional embedded slide deck, optional photo grid.
+  - `Moments` — an entry's moments: an `<h4>` each, optional caption (which makes it a full-width section of the project's story), optional embedded slide deck, optional photos or clips. Both views render it.
   - `NavBar`, `Hero`, `Contact`, `PlaceholderEntry`, `Eyebrow`, `FadingRule`, `Reveal`.
 - `src/lib/styles.js` — the class strings several components share: `WIDE` (the list's parchment column), `UNDERLINE` (the link underline) and `KEYCAP`.
 - `src/data/site.js` — **all page copy and links.** Editing the site's content means editing this file, not the components.
@@ -89,9 +89,9 @@ Org photos go through a pipeline so originals never ship:
 3. Add the photo to a moment in `site.js`: `{ src: "<org>/<moment>", alt: "..." }`. Alt text is required.
 4. Commit the WebPs and `photos.json` (not the original — `photos/` is git-ignored).
 
-BruinPlan's three images are screenshots of the real frontend (Kevin's merged PRs #19 and #32) with an invented student and mocked responses; never capture a real student's audit. Job Agent's three are its real dashboard and ranker on invented postings and the repo's example profile; never capture Kevin's real `jobs.json`.
+**Clips** are photos with `clip: true`: the picture is the poster, and a silent H.264 recording sits beside it at `public/assets/orgs/<key>.mp4` (under 1.5 MB; `npm run photos` doesn't make it). They play only when pressed and load nothing before that. Everything on BruinPlan and Job Agent is the real app on invented data (a made-up student with mocked responses; made-up postings and the repo's example profile). Never capture a real student's audit, the team's live database or Kevin's real `jobs.json`.
 
-To remove a photo: delete it from `site.js`, delete both WebPs and its `photos.json` key, and delete the original. `test/site-data.test.jsx` fails on any half-done add or removal. Everyone pictured has consented to publication (confirmed 2026-12-21).
+To remove a photo: delete it from `site.js`, delete both WebPs (and its `.mp4`), its `photos.json` key, and delete the original. `test/site-data.test.jsx` fails on any half-done add or removal. Everyone pictured has consented to publication (confirmed 2026-12-21).
 
 ## Layout Notes
 
@@ -120,7 +120,7 @@ Links always sit stacked under the title. Per-entry case-study pages (`/work/<sl
 - **Tags are user-specified, not inferred.** Don't "correct" them against another source.
 - **Org copy is a default** from the original PRD and each org's site; it grows as Kevin does more in each club. The Beli case slides are embedded from a public Google Slides deck: if its sharing is turned off, the card shows a Google sign-in page.
 - Adding an entry is a `site.js` edit: `title`, then optional `year`, `meta`, `description`, `tags`, `moments`, and `href`/`links` only if there's something public to link. An open slot is `{}` (`PlaceholderEntry` renders it).
-- Descriptions: one or two lines; BruinPlan and Job Agent have a couple of short first-person paragraphs, using only facts from the resume or the repo. Kevin tried that for Rove Miles and went back to the one-liner.
+- Descriptions: one or two lines. BruinPlan and Job Agent are short case studies (what the whole project does and for whom, then captioned moments, each with a picture or clip), using only facts from the resume or the repo. On BruinPlan, "I" is only for Kevin's own work (audit re-upload, publish/star/clone, leading) and "we" is the team's. Kevin tried that for Rove Miles and went back to the one-liner.
 - If a future addition isn't shaped like an entry, that's a layout decision to make deliberately, not to force into a wall.
 
 ## Skill routing
