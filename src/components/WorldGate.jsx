@@ -40,11 +40,12 @@ export default function WorldGate({ target, reducedMotion, onFail, onList }) {
       <button
         ref={skipRef}
         type="button"
+        aria-label="Skip to list"
         onClick={() => onList(here === "board" ? null : here)} // the board has no list entry
-        // Sits in the gap World leaves in the middle of its bottom bar, but lives
-        // here so it works before the world has loaded.
-        // The bar behind it is glass, so it only needs its own while alone.
-        className={`${ready ? "rounded-full" : "glass"} group absolute bottom-4.5 left-1/2 z-20 flex h-11 w-28 -translate-x-1/2 cursor-pointer items-center justify-center gap-2 text-[15px] whitespace-nowrap text-ink transition-colors duration-150 ease-out hover:text-accent md:bottom-5.5 md:w-40`}
+        // The way out while the world loads. Once it's up, the bar's places panel
+        // carries "Skip to list" and this stays as a skip link: hidden until
+        // the keyboard reaches it, first in the tab order.
+        className={`${ready ? "not-focus-visible:sr-only" : ""} glass group absolute bottom-4 left-1/2 z-20 flex h-11 -translate-x-1/2 cursor-pointer items-center justify-center gap-2 px-5 text-[15px] whitespace-nowrap text-ink transition-colors duration-150 ease-out hover:text-accent`}
       >
         <span className={`${UNDERLINE} group-hover:decoration-2`}>Skip to list</span>
         <kbd aria-hidden="true" className={`${KEYCAP} max-md:hidden`}>L</kbd>

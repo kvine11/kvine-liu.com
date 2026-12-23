@@ -19,7 +19,7 @@ import Crest from "../components/Crest";
 import Icon from "../components/Icon";
 import ScoutMark from "../components/ScoutMark";
 import MusicToggle from "../components/MusicToggle";
-import { KEYCAP } from "../lib/styles";
+import { KEYCAP, UNDERLINE } from "../lib/styles";
 import Ink from "./Ink";
 
 
@@ -43,7 +43,6 @@ export default function World({ target, reducedMotion, onFail, onList, onReady, 
   const [ring, setRing] = useState("field");
   // Quality steps down (0 to 3) when frames run slow; touch starts one down.
   const [quality] = useState(touch ? 1 : 0);
-  const [placesOpen, setPlacesOpen] = useState(false);
   const wrapper = useRef(null);
   const canvasEl = useRef(null);
   const alive = useRef(true);
@@ -96,7 +95,6 @@ export default function World({ target, reducedMotion, onFail, onList, onReady, 
       if (!id || s.travel) return;
       if (s.card) closeCard(false);
       if (id === s.here) return openCard(id);
-      setPlacesOpen(false);
       if (reducedMotion) return arrive(id);
       s.here = id;
       s.settle = null;
@@ -218,29 +216,44 @@ export default function World({ target, reducedMotion, onFail, onList, onReady, 
         />
       </div>
 
-      {/* The scout: home to the notice board, About Kevin. */}
-      <button
-        type="button"
-        onClick={() => travelTo("board")}
-        aria-label="Home: about Kevin"
-        title="Home"
-        className="glass absolute top-4 left-4 z-10 grid h-11 w-11 cursor-pointer place-items-center rounded-full transition-transform duration-150 ease-out hover:-translate-y-0.5"
-      >
-        <ScoutMark />
-      </button>
-      <MusicToggle className="glass absolute top-4 left-18 z-10" />
-      <Places world={world} here={here} open={placesOpen} onOpen={setPlacesOpen} onPick={travelTo} />
-
+      {/* One bar for every control: home and sound, then the route between
+          Previous and Next. On a phone the route's first dot is home. */}
       <div className="absolute inset-x-3 bottom-3 z-10 flex items-center justify-center md:bottom-4">
-        {/* The gap in the middle holds WorldGate's "Skip to list". */}
-        <div className="glass grid w-full max-w-md grid-cols-[1fr_7rem_1fr] items-center p-1.5 md:grid-cols-[1fr_10rem_1fr]">
-          <button type="button" onClick={() => travelTo(stepStop(sim.current.here, world, -1))} className={BAR_BUTTON}>
-            <kbd className={`${KEYCAP} max-[379px]:hidden`}><Icon name="left" /></kbd>
-            Previous
-          </button>
-          <button type="button" onClick={() => travelTo(stepStop(sim.current.here, world, 1))} className={`${BAR_BUTTON} col-start-3 justify-self-end`}>
-            Next
-            <kbd className={`${KEYCAP} max-[379px]:hidden`}><Icon name="right" /></kbd>
+        <div className="relative isolate flex w-full max-w-[22rem] items-center p-1.5 md:w-auto md:max-w-none">
+          {/* The glass is its own layer, so nothing over the bar sits inside its blur. */}
+          <span aria-hidden="true" className="glass pointer-events-none absolute inset-0 -z-10" />
+          <div className="flex items-center">
+            <button
+              type="button"
+              onClick={() => travelTo("board")}
+              aria-label="Home: about Kevin"
+              title="Home"
+              className="grid h-11 w-11 flex-none cursor-pointer place-items-center rounded-full max-md:hidden transition-transform duration-150 ease-out hover:-translate-y-0.5"
+            >
+              <ScoutMark />
+            </button>
+            <MusicToggle className="flex-none" />
+            <span aria-hidden="true" className="mx-1 h-6 w-px flex-none bg-divider max-md:hidden" />
+          </div>
+          <div className="flex min-w-0 flex-1 items-center justify-between">
+            <button type="button" aria-label="Previous" onClick={() => travelTo(stepStop(sim.current.here, world, -1))} className={`${BAR_BUTTON} max-md:px-2`}>
+              <kbd className={`${KEYCAP} max-md:hidden`}><Icon name="left" /></kbd>
+              <Icon name="left" className="md:hidden" />
+            </button>
+            <Route world={world} here={here} onPick={travelTo} />
+            <button type="button" aria-label="Next" onClick={() => travelTo(stepStop(sim.current.here, world, 1))} className={`${BAR_BUTTON} max-md:px-2`}>
+              <Icon name="right" className="md:hidden" />
+              <kbd className={`${KEYCAP} max-md:hidden`}><Icon name="right" /></kbd>
+            </button>
+          </div>
+          <span aria-hidden="true" className="mx-1 h-6 w-px flex-none bg-divider max-md:hidden" />
+          {/* The way out to the list, with its key, so nobody has to find it. */}
+          <button type="button" onClick={() => onList(here === "board" ? null : here)} className={`${BAR_BUTTON} group max-md:px-2`}>
+            <span className={`${UNDERLINE} group-hover:decoration-2`}>
+              <span className="md:hidden">List</span>
+              <span className="max-md:hidden">List view</span>
+            </span>
+            <kbd aria-hidden="true" className={`${KEYCAP} max-md:hidden`}>L</kbd>
           </button>
         </div>
       </div>
@@ -253,81 +266,46 @@ export default function World({ target, reducedMotion, onFail, onList, onReady, 
 const BAR_BUTTON =
   "flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-3 text-[17px] whitespace-nowrap text-ink transition-colors duration-150 ease-out hover:text-accent";
 
-// Every place in the world, grouped by wall, folded into a small tab. It opens
-// while a mouse is over it, or on a tap or Enter where there's no hover.
-// Picking a place swings you there and folds it away. For a mouse the tab melts
-// into the panel; a tap or a key needs it to stay, to close the panel again.
-function Places({ world, here, open, onOpen, onPick }) {
-  const [byMouse, setByMouse] = useState(false);
+// The route: every stop as a dot, in order, a gap between walls. Yours is filled; hovering or focusing a dot names it, and a click
+// swings you there. It shows how the town is laid out without covering it.
+function Route({ world, here, onPick }) {
   const groups = [
-    { title: "Start", ring: -1, items: [{ id: "board", label: "About Kevin" }] },
+    { ring: -1, items: [{ id: "board", label: "About Kevin" }] },
     ...bands.map((band, ring) => ({
-      title: band.name,
       ring,
+      name: band.name,
       items: world.landmarks.filter((l) => l.ring === ring).map((l) => ({ id: l.slug, label: l.title })),
     })),
   ];
   return (
-    <div
-      className="absolute top-4 right-4 z-10 md:right-auto md:left-32"
-      onPointerEnter={(e) => {
-        if (e.pointerType !== "mouse") return;
-        setByMouse(true);
-        onOpen(true);
-      }}
-      onPointerLeave={(e) => e.pointerType === "mouse" && onOpen(false)}
-      onBlur={(e) => e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && onOpen(false)}
-      onKeyDown={(e) => e.key === "Escape" && onOpen(false)}
-    >
-      <button
-        type="button"
-        aria-expanded={open}
-        aria-controls="places"
-        // A mouse has already opened it by hovering, so its click changes nothing.
-        onClick={(e) => {
-          if (e.nativeEvent.pointerType === "mouse") return;
-          setByMouse(false);
-          onOpen(!open);
-        }}
-        className={`${open && byMouse ? "opacity-0" : ""} glass min-h-11 cursor-pointer px-5 font-display text-[17px] text-ink transition-opacity duration-150 ease-out`}
-      >
-        Places
-      </button>
-      {/* The padding bridges the gap, so moving down from the tab keeps it open. */}
-      <div
-        className={`${open ? "visible" : "invisible"} fixed inset-x-4 top-16 bottom-20 pt-2 transition-[visibility] duration-150 md:absolute md:inset-auto md:left-0 md:w-68 ${byMouse ? "md:top-0 md:pt-0" : "md:top-full"}`}
-      >
-        <nav
-          id="places"
-          aria-label="Places"
-          // The fade is on the glass itself: under a fading parent it loses its blur.
-          className={`${open ? "opacity-100" : "-translate-y-1 opacity-0"} glass h-full overflow-y-auto px-3 py-4 transition-[opacity,transform] duration-150 ease-out md:h-auto md:max-h-[calc(100dvh-160px)] lg:max-h-[calc(100dvh-88px)]`}
-        >
-          {groups.map((group) => (
-            <div key={group.title} className="mb-5 last:mb-0">
-              <p className="m-0 mb-1 flex items-center gap-2 px-3 font-display text-[19px] text-ink">
-                <Crest ring={group.ring} className="h-5 w-4" />
-                {group.title}
-              </p>
-              <ul className="m-0 list-none p-0">
-                {group.items.map((item) => (
-                  <li key={item.id}>
-                    <button
-                      type="button"
-                      aria-current={item.id === here ? "location" : undefined}
-                      onClick={() => onPick(item.id)}
-                      className={`flex min-h-9 w-full cursor-pointer items-center rounded-full px-3 text-left text-[16px] leading-5 transition-colors duration-150 ease-out hover:text-accent ${item.id === here ? "bg-bg/70" : ""} text-ink`}
-                    >
-                      {item.label}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
+    <nav aria-label="Places" className="flex items-center gap-2 max-[379px]:gap-1 md:gap-4">
+      {groups.map((group) => (
+        <ul key={group.ring} aria-label={group.name ?? "Start"} className="m-0 flex list-none items-center p-0">
+          {group.items.map((item) => (
+            <li key={item.id} className="group relative">
+              <button
+                type="button"
+                aria-label={item.label}
+                aria-current={item.id === here ? "location" : undefined}
+                onClick={() => onPick(item.id)}
+                className="grid h-11 w-3.5 max-[379px]:w-3 cursor-pointer place-items-center md:w-6"
+              >
+                <span
+                  className={`${item.id === here ? "scale-125 bg-ink" : "bg-ink/25 group-hover:bg-ink/60"} block h-2 w-2 rounded-full transition-[background-color,transform] duration-150 ease-out`}
+                />
+              </button>
+              {/* Names itself above the bar, like a sign, while pointed at. */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-full left-1/2 mb-2 -translate-x-1/2 translate-y-1 rounded-md bg-bg px-3 py-1 text-[14px] whitespace-nowrap text-ink opacity-0 shadow-md transition-[opacity,transform] duration-150 ease-out group-hover:translate-y-0 group-hover:opacity-100 group-has-focus-visible:translate-y-0 group-has-focus-visible:opacity-100"
+              >
+                {item.label}
+              </span>
+            </li>
           ))}
-        </nav>
-      </div>
-    </div>
+        </ul>
+      ))}
+    </nav>
   );
 }
 

@@ -1,5 +1,5 @@
 import { useId, useRef, useState } from "react";
-import { Photo } from "./Moments";
+import { Print } from "./Moments";
 
 /**
  * A project shown as a small working model of itself: picking a part plays its
@@ -57,9 +57,9 @@ export default function Showcase({ model, parts }) {
             style={{ visibility: i === picked ? undefined : "hidden" }}
           >
             <p className="m-0 text-[17px] leading-[1.6] whitespace-pre-line text-nav">{part.caption}</p>
-            <div className="mt-4 grid gap-4">
-              {part.photos?.map((photo) => (
-                <Photo key={photo.src} {...photo} />
+            <div className="mt-6 grid gap-6 px-1">
+              {part.photos?.map((photo, j) => (
+                <Print key={photo.src} photo={photo} i={i + j} />
               ))}
             </div>
           </div>

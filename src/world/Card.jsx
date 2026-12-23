@@ -49,7 +49,7 @@ export default function Card({ id, onClose }) {
           event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
         if (!inside) onClose();
       }}
-      className={`${board ? "inset-x-3 bottom-20 w-auto" : "inset-x-0 bottom-0 w-full max-md:rounded-b-none!"} fixed top-auto z-30 m-0 max-h-[85vh] max-w-none overflow-y-auto glass glass-card px-6 pt-6 pb-6 text-ink backdrop:bg-ink/10 md:top-4 md:right-4 md:bottom-auto md:left-auto md:max-h-[calc(100dvh-32px)] md:w-fit md:max-w-[560px] md:min-w-80 md:px-8`}
+      className={`${board ? "inset-x-3 bottom-20 w-auto" : "inset-x-0 bottom-0 w-full max-md:rounded-b-none!"} fixed top-auto z-30 m-0 max-h-[85vh] max-w-none overflow-y-auto glass glass-card px-6 pt-6 pb-6 text-ink backdrop:bg-ink/10 md:top-4 md:right-4 md:bottom-auto md:left-auto md:max-h-[calc(100dvh-112px)] md:w-[520px] md:max-w-[calc(100vw-32px)] md:px-8`}
     >
       {/* Pinned to the corner while a long card scrolls. No height, so the card
           hugs its text; solid, since pictures pass under it. The offset counts
