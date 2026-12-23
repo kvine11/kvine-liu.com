@@ -264,30 +264,57 @@ export function layoutWorld(bands, seed = SEED) {
     }
   }
 
-  return { rings, landmarks, board, anchors, colliders, houses, titans, filler, woods, start };
+  const world = { rings, landmarks, board, anchors, colliders, houses, titans, filler, woods, start };
+  return { ...world, solids: solidsOf(world) };
 }
 
-// Line of sight from a to b against walls and boxes, ignoring the collider
-// the target belongs to (an anchor always touches its own wall or roof).
-export function lineOfSight(world, a, b, ignore) {
-  const length = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-  const steps = Math.ceil(length / 0.5);
-  for (let s = 1; s < steps; s++) {
-    const t = s / steps;
-    const p = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-    for (let i = 0; i < world.colliders.length; i++) {
-      if (i === ignore) continue;
-      if (insideCollider(world.colliders[i], p)) return false;
-    }
+// What the scout has to clear, as the models are drawn: each is a footprint
+// (turned by yaw) and the height of its highest point, chimneys, spires and
+// set pieces included. The colliders above only say where things may stand.
+const BODY = 0.5; // the scout's half width
+function solidsOf({ landmarks, board, houses, titans, filler, rings }) {
+  const solids = [];
+  const add = ([x, , z], hx, hz, top, yaw = 0, [dx, dz] = [0, 0]) => {
+    const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+    solids.push({ x: x + dx * c + dz * s, z: z - dx * s + dz * c, hx: hx + BODY, hz: hz + BODY, c, s, top });
+  };
+  add(KEEP.position, 10.5, 10.5, 73);
+  add(board.position, 1.3, 2.8, 5, 0, [-2, 0]);
+  for (const t of titans) add(t.position, 4.2, 4.2, 25, Math.atan2(t.position[0], t.position[2]));
+  for (const { at } of wallTowers(rings)) solids.push({ x: at[0], z: at[2], round: WALL_TOWER.radius + BODY, top: WALL_TOWER.height + 2 });
+  for (const h of houses) {
+    const [w, H, d] = h.size;
+    if (h.kind === "tower") add(h.position, 3.7, 3.7, H * 1.61, h.yaw);
+    else add(h.position, w * 0.66, d * 0.65, H * (H < 13 ? 1.8 : 1.54), h.yaw);
   }
-  return true;
+  for (const f of filler) add(f.position, 3.9 * f.scale, 3.9 * f.scale, 12.5 * f.scale);
+  for (const { position, pad, view } of landmarks) {
+    const rim = pad.top > 20 ? 5 : 2.8; // battlements and corner turrets
+    for (const side of [-1, 1]) {
+      add(position, 1.7, 9.4, pad.top + rim, 0, [side * 7.7, 0]);
+      add(position, 9.4, 1.7, pad.top + rim, 0, [0, side * 7.7]);
+    }
+    add(position, 0.2, 0.2, pad.top + FLAG_HEIGHT, 0, [LANDMARK_HALF - FLAG_INSET, LANDMARK_HALF - FLAG_INSET]);
+    add([position[0], 0, position[2]], 5.6, 2.3, pad.top + 7.7, view, [0, -4.7]); // the set piece
+    add(position, 7, 7, pad.top);
+  }
+  return solids;
 }
 
-function insideCollider(c, p) {
-  if (c.kind === "box")
-    return p[0] > c.min[0] && p[0] < c.max[0] && p[1] > c.min[1] && p[1] < c.max[1] && p[2] > c.min[2] && p[2] < c.max[2];
-  if (c.kind === "wall") return p[1] < c.height && Math.abs(radiusOf(p) - c.radius) < c.thickness / 2;
-  return false;
+// The height of whatever stands at (x, z): a wall with its parapet and walk,
+// or a building. 0 is open ground.
+export function roofAt(world, x, z) {
+  let top = 0;
+  const r = Math.hypot(x, z);
+  for (const { wallRadius: R, wallHeight } of world.rings)
+    if (r > R - 6.3 - BODY && r < R + 4.5 + BODY) top = wallHeight + 1.3;
+  for (const o of world.solids) {
+    if (o.top <= top) continue;
+    const [dx, dz] = [x - o.x, z - o.z];
+    const over = o.round ? Math.hypot(dx, dz) < o.round : Math.abs(dx * o.c - dz * o.s) < o.hx && Math.abs(dx * o.s + dz * o.c) < o.hz;
+    if (over) top = o.top;
+  }
+  return top;
 }
 
 // Where a sign goes on screen, in pixels: one that would cover the scout

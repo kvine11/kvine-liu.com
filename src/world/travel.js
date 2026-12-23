@@ -1,17 +1,15 @@
 // Guided travel (PRD §5.4): a fixed route over the concentric walls, played
 // as scripted hops. Pure, like layout.js. Every target can be reached.
-import { WAYPOINTS_PER_WALL, angleOf, lineOfSight, polar, radiusOf, ringOf } from "./layout.js";
+import { WAYPOINTS_PER_WALL, angleOf, polar, radiusOf, ringOf, roofAt } from "./layout.js";
 
 const ABOVE_PAD = 4;
-const LIFT_CLEAR = 2;
-const LIFT_RADIUS = 15;
 
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 const hop = (from, to, drop = false) => ({
   from,
   to,
   drop,
-  duration: drop ? 0.3 : 0.4 + 0.006 * dist(from, to),
+  duration: drop ? 0.15 * Math.sqrt(dist(from, to)) : 0.4 + 0.006 * dist(from, to),
 });
 
 export const padOf = (world, id) =>
@@ -30,31 +28,20 @@ export function planTravel(world, fromPosition, targetId) {
   const target = targetPad(world, targetId);
   if (!target) return { hops: [] };
   const radii = world.rings.map((r) => r.wallRadius);
-  const wallTop = world.rings[0].wallHeight + 1.5;
+  const wallTop = world.rings[0].wallHeight + 2.5;
   const hops = [];
   let at = [...fromPosition];
-  const go = (to, drop) => {
-    hops.push(shape(world, hop(at, to, drop)));
-    at = to;
+  const go = (h) => {
+    hops.push(h);
+    at = h.to;
   };
 
   const from = rank(ringOf(at, radii));
   const to = rank(target.ring);
   const end = stand(target.pad);
-  const above = [end[0], target.pad.top + ABOVE_PAD, end[2]];
 
   // Start field to start field (start ↔ board): one direct hop.
-  if (from === -1 && to === -1) {
-    go(end);
-    return { hops };
-  }
-
-  // Lift clear of anything nearby before the first arc, unless already high.
-  const onWall = radii.some((R) => Math.abs(radiusOf(at) - R) < 4) && at[1] > wallTop - 3;
-  if (!onWall) {
-    const ceiling = tallestNear(world, at) + LIFT_CLEAR;
-    if (ceiling > at[1] + 0.5) go([at[0], ceiling, at[2]]);
-  }
+  if (from === -1 && to === -1) return { hops: [swing(world, at, end)] };
 
   // Which walls the route stands on, in order.
   let walls;
@@ -65,24 +52,50 @@ export function planTravel(world, fromPosition, targetId) {
   const step = (Math.PI * 2) / WAYPOINTS_PER_WALL;
   const snap = (a) => Math.round(a / step) * step;
   let angle = snap(angleOf(at));
-  for (const w of walls) go(polar(radii[w], angle, wallTop));
 
-  // Go around the last wall to the target's angle, up to three waypoints
-  // (45°) per hop: the chord stays above every house and landmark.
-  const goal = snap(angleOf(end));
-  let delta = (((goal - angle) % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) - Math.PI;
-  const R = radii[walls[walls.length - 1]];
-  while (Math.abs(delta) > step / 2) {
-    const n = Math.min(3, Math.round(Math.abs(delta) / step));
-    angle += Math.sign(delta) * step * n;
-    delta -= Math.sign(delta) * step * n;
-    go(polar(R, angle, wallTop));
+  // Off the ground or a pad: straight up on the cables, no higher than it
+  // takes for the first swing to leave clean, to the nearest point it can.
+  if (at[1] < wallTop - 1) {
+    const first = best(
+      [0, 5, 10, 16, 24, 34, 46].flatMap((lift) =>
+        [0, 1, -1].map((k) => {
+          const up = [at[0], at[1] + lift, at[2]];
+          return { up: lift && up, k, swing: swing(world, up, polar(radii[walls[0]], angle + k * step, wallTop)) };
+        })
+      )
+    );
+    if (first.up) go(swing(world, at, first.up));
+    go(first.swing);
+    angle += first.k * step;
+    walls.shift();
+  }
+  for (const w of walls) {
+    const next = best([0, 1, -1].map((k) => ({ k, swing: swing(world, at, polar(radii[w], angle + k * step, wallTop)) })));
+    go(next.swing);
+    angle += next.k * step;
   }
 
-  go(above);
-  go(end, true);
+  // Go around the last wall to the target's angle, up to three waypoints
+  // (45°) per hop; fewer, keeping to the wall, where a long chord is blocked.
+  const R = radiusOf(at);
+  const goal = snap(angleOf(end));
+  let left = Math.round((((goal - angle) % (Math.PI * 2)) + Math.PI * 3) % (Math.PI * 2) / step) - WAYPOINTS_PER_WALL / 2;
+  while (left) {
+    const reach = [3, 2, 1].filter((n) => n <= Math.abs(left)).map((n) => n * Math.sign(left));
+    const next = best(reach.map((k) => ({ k, swing: swing(world, at, polar(R, angle + k * step, wallTop)) })));
+    go(next.swing);
+    angle += next.k * step;
+    left -= next.k;
+  }
+
+  const last = best([ABOVE_PAD, 6, 9, 12].map((up) => ({ swing: swing(world, at, [end[0], target.pad.top + up, end[2]]) })));
+  go(last.swing);
+  go(hop(at, end, true));
   return { hops };
 }
+
+// The first way through that touches nothing, or the least bad.
+const best = (ways) => ways.find((w) => w.swing.clear) ?? ways[0];
 
 function range(a, b) {
   const out = [];
@@ -91,29 +104,17 @@ function range(a, b) {
   return out;
 }
 
-function tallestNear(world, at) {
-  let top = 0;
-  for (const c of world.colliders) {
-    if (c.kind !== "box") continue;
-    const cx = Math.max(c.min[0], Math.min(at[0], c.max[0]));
-    const cz = Math.max(c.min[2], Math.min(at[2], c.max[2]));
-    if (Math.hypot(at[0] - cx, at[2] - cz) < LIFT_RADIUS) top = Math.max(top, c.max[1]);
-  }
-  return top;
-}
-
-// The swing (PRD §5.5). Each hop is a cubic Bézier: the first control point
-// sits low, so the body drops into a pendulum dip under its anchor, and the
-// second sits high, so it's released on the upswing, flies over the top and
-// comes down onto the next point. Time is eased so the body is slow as the
-// cables catch, fastest at the bottom of the dip and slow again at the top.
-// Drops (the last metre onto a pad) fall under gravity.
+// The swing (PRD §5.3). Each hop is a quartic Bézier: a short leap clears the
+// edge he's standing on, then the body drops into a pendulum dip under its
+// anchor, is released on the upswing, flies over the top and comes down onto
+// the next point. Time is eased so the body is slow as the cables catch,
+// fastest at the bottom of the dip and slow again at the top. Drops (the last
+// metres onto a pad) fall under gravity.
 const SAG_MAX = 14;
 const RISE_MAX = 7;
-const GROUND_CLEAR = 2;
-const ROOF_CLEAR = 6; // house colliders stop at the eaves; the roof sits above
 
 const lerp = (a, b, t) => a + (b - a) * t;
+const ALONG = [0, 0.12, 0.42, 0.8, 1];
 
 export function hopPosition(h, t) {
   if (h.drop) {
@@ -121,49 +122,36 @@ export function hopPosition(h, t) {
     return [0, 1, 2].map((i) => lerp(h.from[i], h.to[i], u));
   }
   const u = t - Math.sin(2 * Math.PI * t) / (4 * Math.PI);
-  const lowY = h.from[1] - 2.2 * (h.sag ?? 0);
-  const highY = Math.max(h.from[1], h.to[1]) + 2.5 * (h.rise ?? 0);
-  const p1 = [lerp(h.from[0], h.to[0], 0.35), lowY, lerp(h.from[2], h.to[2], 0.35)];
-  const p2 = [lerp(h.from[0], h.to[0], 0.8), highY, lerp(h.from[2], h.to[2], 0.8)];
-  const a = (1 - u) ** 3;
-  const b = 3 * (1 - u) ** 2 * u;
-  const c = 3 * (1 - u) * u * u;
-  const d = u ** 3;
-  return [0, 1, 2].map((i) => a * h.from[i] + b * p1[i] + c * p2[i] + d * h.to[i]);
+  const v = 1 - u;
+  const weights = [v ** 4, 4 * v ** 3 * u, 6 * v * v * u * u, 4 * v * u ** 3, u ** 4];
+  const top = Math.max(h.from[1], h.to[1]) + 2.5 * (h.rise ?? 0);
+  const ys = [h.from[1], h.from[1] + (h.leap ?? 0), h.from[1] - 2.9 * (h.sag ?? 0), top, h.to[1]];
+  const along = weights.reduce((sum, w, i) => sum + w * ALONG[i], 0);
+  return [lerp(h.from[0], h.to[0], along), weights.reduce((sum, w, i) => sum + w * ys[i], 0), lerp(h.from[2], h.to[2], along)];
 }
 
-// The deepest dip (up to 14 m) whose path stays clear of the ground, walls,
-// landmarks and house roofs; a flat arc if none is. Then the cables' anchor.
-function shape(world, h) {
-  if (h.drop) return h;
-  const L = Math.hypot(h.to[0] - h.from[0], h.to[2] - h.from[2]);
-  const room = Math.max(0, Math.min(h.from[1], h.to[1]) - GROUND_CLEAR) / 2.2;
-  const want = Math.min(SAG_MAX, 0.2 * L, room);
+// The deepest dip whose path touches nothing. If even a flat arc is blocked,
+// go up and over. `clear` says whether it worked.
+function swing(world, from, to) {
+  const h = hop(from, to);
+  const L = Math.hypot(to[0] - from[0], to[2] - from[2]);
+  if (L < 1) return { ...h, sag: 0, rise: 0, leap: 0, clear: clearPath(world, h), anchor: anchorFor(world, h) };
+  const deepest = Math.min(SAG_MAX, 0.2 * L);
   const rise = Math.min(RISE_MAX, 1.5 + 0.06 * L);
-  let shaped = { ...h, sag: 0, rise };
-  for (const sag of [want, want / 2]) {
-    const candidate = { ...h, sag, rise };
-    if (sag > 0 && clearPath(world, candidate)) {
-      shaped = candidate;
-      break;
-    }
-  }
+  const shapes = [1, 0.75, 0.5, 0.3, 0.15, 0].flatMap((k) => [2, 6, 12].map((leap) => ({ sag: deepest * k, rise, leap })));
+  shapes.push(...[2, 3, 4].map((k) => ({ sag: 0, rise: rise * k, leap: 6 * k })));
+  const shape = shapes.find((s) => clearPath(world, { ...h, ...s }));
+  const shaped = { ...h, ...(shape ?? { sag: 0, rise, leap: 2 }), clear: Boolean(shape) };
   return { ...shaped, anchor: anchorFor(world, shaped) };
 }
 
-export function clearPath(world, h, samples = 24) {
-  const houses = new Set(world.houses.map((house) => house.collider));
-  let prev = hopPosition(h, 0);
-  for (let s = 1; s <= samples; s++) {
-    const p = hopPosition(h, s / samples);
-    if (p[1] < 0.4) return false;
-    if (!lineOfSight(world, prev, p)) return false;
-    for (const i of houses) {
-      const c = world.colliders[i];
-      const inside = p[0] > c.min[0] && p[0] < c.max[0] && p[2] > c.min[2] && p[2] < c.max[2];
-      if (inside && p[1] < c.max[1] + ROOF_CLEAR) return false;
-    }
-    prev = p;
+// Whether the scout's whole body stays above everything on the way. y is
+// half a metre over his soles.
+export function clearPath(world, h) {
+  const samples = Math.ceil(dist(h.from, h.to) / 1.5) + 8;
+  for (let s = 0; s <= samples; s++) {
+    const [x, y, z] = hopPosition(h, s / samples);
+    if (y < roofAt(world, x, z) + 0.49) return false;
   }
   return true;
 }

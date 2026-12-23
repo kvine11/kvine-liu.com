@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { bands } from "../src/data/site";
 import { slugify } from "../src/lib/slug";
-import { WALL, cameraFloor, fovFor, layoutWorld, liftSign, lineOfSight, polar, radiusOf, ringOf } from "../src/world/layout";
+import { WALL, cameraFloor, fovFor, layoutWorld, liftSign, polar, radiusOf, ringOf, roofAt } from "../src/world/layout";
 
 const world = layoutWorld(bands);
 const titled = (band) => band.entries.filter((e) => e.title);
@@ -87,12 +87,12 @@ describe("ringOf", () => {
   });
 });
 
-describe("lineOfSight", () => {
-  it("is blocked by a wall and clear above it", () => {
-    const outside = polar(WALL.radii[0] + 20, 0, 2);
-    const inside = polar(WALL.radii[0] - 20, 0, 2);
-    expect(lineOfSight(world, outside, inside)).toBe(false);
-    expect(lineOfSight(world, polar(WALL.radii[0] + 20, 0, 60), polar(WALL.radii[0] - 20, 0, 60))).toBe(true);
+describe("roofAt", () => {
+  it("knows walls, buildings and open ground", () => {
+    expect(roofAt(world, WALL.radii[0], 0)).toBeGreaterThan(WALL.height);
+    const house = world.houses.find((h) => h.kind === "house");
+    expect(roofAt(world, house.position[0], house.position[2])).toBeGreaterThan(house.size[1]);
+    expect(roofAt(world, world.start.position[0], world.start.position[2])).toBe(0);
   });
 });
 

@@ -2,6 +2,8 @@
 
 ## Status and history
 
+- **v20** (2026-12-22): swings never pass through anything. The planner clears the models as drawn (`solids`,
+  `roofAt`), not the simple colliders. §5.2 and §5.3 updated.
 - **v19** (2026-12-22): the world opens on the notice board with About Kevin showing, not in the field. That card isn't
   modal, so Skip to list, Places and Next work beside it. Deep links still open at their landmark.
   Job Agent shows three screens of its dashboard, on invented postings.
@@ -306,19 +308,20 @@ Movement is guided only. There is no free running, jumping or steering.
 Used by the sidebar, signs, Previous/Next and deep links. Pure logic in `src/world/travel.js`.
 
 - **The route rule.** From the character's position (rings by `ringOf`, §4.1):
-  1. **Lift.** If the character isn't on a wall top or a pad, rise straight up to 2 m above the
-     tallest collider within 15 m.
+  1. **Lift.** Rise straight up on the cables, no higher than it takes for the first swing to
+     leave without touching anything.
   2. **Climb.** Hop to the nearest waypoint on the climb wall: the current ring's **inner** wall for
      inward and same-ring targets, its **outer** wall for outward targets. From the start field it's
      the outer wall.
   3. **Cross.** Hop over each wall to be crossed, to the waypoint at the same angle on the next wall.
   4. **Go around.** On the innermost wall the route touches, hop along waypoints, up to three (45°)
-     per hop, to the waypoint nearest the target's angle.
-  5. **Descend.** Hop to 4 m above the target pad, then drop onto it.
+     per hop, to the waypoint nearest the target's angle. Where a long chord is blocked, take shorter
+     ones that keep to the wall. A blocked climb or crossing goes one waypoint (15°) to either side.
+  5. **Descend.** Hop to 4–12 m above the target pad, then drop onto it.
 
   Steps are skipped when they aren't needed. Start ↔ board is one direct hop. Every target can be
   reached from every other in under 10 s (tested for all pairs).
-- **Hop duration** 0.4 s plus 0.006 s per metre; drops 0.3 s (*starting values*).
+- **Hop duration** 0.4 s plus 0.006 s per metre; drops 0.15 s × √metres (*starting values*).
 - **Fades.** With reduced motion, and for `?world#slug` deep links, travel is a jump cut to the
   target instead.
 - **Arrival** places the character on the pad, crouches it, and opens the card.
@@ -335,13 +338,12 @@ Each hop is one swing, shaped from how grapple swinging works:
    and comes down onto the next point, where the next pair of cables fires, or into a crouch on a
    pad.
 
-- **The path** (`hopPosition`) is a cubic Bézier from `from` to `to`. The first control point, 35%
-  along, sits 2.2 × `sag` below the launch height; the second, 80% along, 2.5 × `rise` above the
-  higher end. Time is eased with t − sin(2πt)/4π. Drops fall under gravity (t²).
-- **Shaping** (`shape`, at plan time): `sag` is the deepest of min(14 m, 0.2 × length, the room above
-  the ground) and half of it whose path clears the ground, walls, landmarks and house roofs (house
-  boxes stop at the eaves, so they count 6 m taller); a flat arc if neither does. `rise` is
-  min(7 m, 1.5 + 0.06 × length).
+- **The path** (`hopPosition`) is a quartic Bézier from `from` to `to`, with control points 12%, 42% and
+  80% along: a `leap` that clears the edge he stands on, a dip 2.9 × `sag` below the launch height, and
+  a top 2.5 × `rise` above the higher end. Time is eased with t − sin(2πt)/4π. Drops fall under gravity (t²).
+- **Shaping** (`swing`, at plan time): the deepest `sag`, from min(14 m, 0.2 × length) down to a flat arc,
+  with the smallest `leap` whose path keeps the whole body above `roofAt`; failing all, up and over.
+  A test checks every trip against the real models' triangles (`test/fixtures/solid.js`).
 - **The anchor** (`anchorFor`) is the layout anchor nearest the swing's pivot (60% along, 8 m plus
   0.1 × length above the higher end) that is ahead of the launch point and no more than 2 m below
   the lower end, within 25 m + 0.6 × length. Otherwise the pivot itself, in open air. A test keeps
@@ -512,9 +514,9 @@ src/world/layout.js
 
 src/world/travel.js
   planTravel(world, fromPosition, targetId) → { hops: [hop] }
-    hop: { from, to, drop, duration, sag, rise, anchor }        sag/rise/anchor on swings only
+    hop: { from, to, drop, duration, sag, rise, anchor }        sag/rise/leap/anchor/clear on swings only
   hopPosition(hop, t) → position                 t from 0 to 1
-  clearPath(world, hop) → boolean                the sampled path misses ground, walls, boxes, roofs
+  clearPath(world, hop) → boolean                the body stays above everything drawn on the way
   anchorFor(world, hop) → position               where the cables hook
   padOf(world, id) → pad | undefined
   stepStop(hereId | null, world, dir) → id       dir ±1, sidebar order, wrapping

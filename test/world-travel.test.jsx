@@ -1,8 +1,9 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { bands } from "../src/data/site";
-import { WALL_TOWER, layoutWorld, wallTowers } from "../src/world/layout";
-import { clearPath, hopPosition, padOf, planTravel, stepStop } from "../src/world/travel";
+import { layoutWorld } from "../src/world/layout";
+import { hopPosition, padOf, planTravel, stepStop } from "../src/world/travel";
+import { solidTown } from "./fixtures/solid";
 
 const world = layoutWorld(bands);
 const ids = ["board", ...world.landmarks.map((l) => l.slug)];
@@ -68,43 +69,38 @@ describe("hopPosition", () => {
   });
 });
 
-describe("swings", () => {
-  it("never pass through the ground, a wall, a landmark or a roof, and hook a real anchor", () => {
-    let air = 0;
-    let swings = 0;
-    for (const from of [null, ...ids])
-      for (const to of ids) {
-        if (from === to) continue;
-        const pad = from && padOf(world, from);
-        const start = from ? [pad.center[0], pad.top + 0.5, pad.center[2]] : world.start.position;
-        for (const h of planTravel(world, start, to).hops) {
-          if (h.drop) continue;
-          swings++;
-          expect(clearPath(world, h)).toBe(true);
-          if (!world.anchors.some((a) => a.position === h.anchor)) air++;
-        }
-      }
-    expect(air / swings).toBeLessThan(0.1);
-  });
-});
+// Every trip a visitor can pick, from the start field and between all places.
+const trips = [null, ...ids].flatMap((from) =>
+  ids
+    .filter((to) => to !== from)
+    .map((to) => {
+      const pad = from && padOf(world, from);
+      const start = from ? [pad.center[0], pad.top + 0.5, pad.center[2]] : world.start.position;
+      return { name: `${from ?? "start"} to ${to}`, hops: planTravel(world, start, to).hops };
+    })
+);
 
-describe("the wall towers", () => {
-  it("stand clear of every swing, from every place to every other", () => {
-    const towers = wallTowers(world.rings);
-    let nearest = Infinity;
-    for (const from of [null, ...ids])
-      for (const to of ids) {
-        if (from === to) continue;
-        const pad = from && padOf(world, from);
-        const start = from ? [pad.center[0], pad.top + 0.5, pad.center[2]] : world.start.position;
-        for (const h of planTravel(world, start, to).hops)
-          for (let i = 0; i <= 40; i++) {
-            const [x, y, z] = hopPosition(h, i / 40);
-            if (y > WALL_TOWER.height) continue;
-            for (const { at } of towers) nearest = Math.min(nearest, Math.hypot(x - at[0], z - at[2]));
-          }
-      }
-    expect(nearest).toBeGreaterThan(WALL_TOWER.radius);
+describe("swings", () => {
+  // Against the models as drawn, not the planner's own footprints.
+  it("never put any part of the scout through anything", { timeout: 30000 }, async () => {
+    const { touches } = await solidTown(world);
+    expect(touches([world.rings[0].wallRadius + 3, 40, 0])).toBe("wall"); // the check does bite
+    const hits = [];
+    for (const { name, hops } of trips)
+      for (const h of hops)
+        for (let i = 0; i <= 80; i++) {
+          const what = touches(hopPosition(h, i / 80));
+          if (what) hits.push(`${name}: ${what}`);
+        }
+    expect([...new Set(hits)]).toEqual([]);
+  });
+
+  it("always find a clean way, mostly dip, and hook a real anchor", () => {
+    const swings = trips.flatMap((t) => t.hops).filter((h) => !h.drop);
+    expect(swings.every((h) => h.clear)).toBe(true);
+    expect(swings.filter((h) => h.sag > 2).length / swings.length).toBeGreaterThan(0.7);
+    const air = swings.filter((h) => !world.anchors.some((a) => a.position === h.anchor));
+    expect(air.length / swings.length).toBeLessThan(0.1);
   });
 });
 
