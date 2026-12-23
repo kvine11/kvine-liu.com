@@ -44,6 +44,7 @@ beforeEach(() => {
   vi.stubGlobal("Audio", FakeAudio);
   window.AudioContext = FakeContext;
   localStorage.clear();
+  localStorage.setItem("music", "off"); // most tests start from a visitor who turned it off
   music._reset();
 });
 afterEach(() => {
@@ -53,7 +54,19 @@ afterEach(() => {
 });
 
 describe("music", () => {
-  it("is off by default and creates nothing", () => {
+  it("is on by default, quietly, and waits for the first click", async () => {
+    localStorage.clear();
+    music._reset();
+    music.init();
+    expect(music.getSnapshot()).toMatchObject({ on: true, status: "idle" });
+    expect(created).toHaveLength(0);
+    fireEvent.click(document.body);
+    await flush();
+    expect(created).toHaveLength(1);
+    expect(music.getSnapshot().status).toBe("playing");
+  });
+
+  it("stays silent and creates nothing once turned off", () => {
     music.init();
     expect(music.getSnapshot()).toMatchObject({ on: false, status: "idle" });
     fireEvent.click(document.body);

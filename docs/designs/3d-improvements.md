@@ -822,7 +822,7 @@ All work is on branch `3d_improvements`, cut from `interactive_portfolio` at `4a
     *   rain arrives, then leaves, and holds off while a card is open
     *   bloom only on lamps, windows and the sun
     *   outlines on scenery
-    *   music: off by default, toggles in both views, survives a view switch, remembered on
+    *   music: on by default at a light volume (0.25), starting at the first click or key press, toggles in both views, survives a view switch, remembered on
         reload, starts on first click
     *   phone: frame rate and step-down
 *   **Not verifiable without a kit:** the look goals in Goal 1. They are checked after step 1's
