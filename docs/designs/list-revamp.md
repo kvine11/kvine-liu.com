@@ -1,141 +1,154 @@
-# List view revamp: editorial minimal
+# List view revamp: a field guide to the walls
 
 *   **Author:** Kevin Liu
 *   **Status:** Proposed
-*   **Date:** 2026-12-22
-*   **Branch:** `list-revamp`
+*   **Date:** 2026-12-23
+*   **Branch:** `list-revamp` (own worktree and dev server; see Decisions)
+*   **Supersedes:** `docs/archive/list-revamp-editorial-minimal.md` (2026-12-22,
+    "editorial minimal"). That design restyled the existing page in Schibsted
+    Grotesk. Since then the world moved to Grenze Gotisch, Grenze, Alegreya and
+    Alegreya Sans, and Kevin asked for a new structure and the world's theme. It was
+    never built.
+*   **PRD:** `docs/portfolio-revamp-prd.md`. Every "PRD §" below refers to it.
 
 --------------------------------------------------------------------------------
 
 ## Overview
 
-The portfolio has two views of the same content: the 3D world (the default on
-capable devices) and the list view (the fallback, and the page recruiters land on
-through "Skip to list", `?list` and deep links). This design restyles the list view
-only. It moves it to an editorial-minimal layout taken from the type and structure
-of inspiration image 1 in `docs/portfolio inspo/`, and brings its colours and
-section framing in line with the world as it looks today (v13).
+The portfolio has two views of the same content in `src/data/site.js`: the 3D
+walled town (the default on capable devices) and the list view (shown through
+"Skip to list", `?list`, deep links, reduced motion, missing WebGL, or a failed
+world load). This design replaces the list view's **layout and organisation**.
+It stays in the world's theme: the same typefaces, the same parchment, ink,
+leather and forest palette, the same hazy sky, and the same three walls
+(Experience outer, Projects middle, Organizations centre).
 
-Nothing about content, routing or the world changes. `src/data/site.js` stays the
-only source of copy. The three sections stay Experience, Projects, Organizations,
-then Contact, in the same order as the world's three rings.
+**The 3D world does not change.** Nothing under `src/world/`, `WorldGate`, the
+loading screen, the info cards or the shared tokens is restyled. The change is
+confined to the list's own components.
+
+The copy does not change either. Every title, year, meta line, description,
+moment, photo and link comes from `site.js` as it does today. Only where it
+appears and how it is presented change.
 
 ## The Problem
 
-The list view and the world have drifted apart, and the list has no identity of its
-own.
+1.  **The list repeats the old document.** It is a greeting and bio, then three
+    stacked parchment panels, then contact. Each panel is a long column of
+    entries in the same shape. A recruiter has to scroll the full page to see
+    what Kevin has done, and nothing on the first screen summarises it.
+2.  **For many visitors the list is the whole site.** Reduced-motion visitors,
+    phones without usable WebGL, and anyone who follows a shared `?list` or
+    `#slug` link never see the world. Right now they get the plainest version of
+    the portfolio, with none of the world's identity except its fonts.
+3.  **The layout doesn't use the theme's best idea.** The world's organising idea
+    is three concentric walls. The list stacks them as three boxes, so the
+    "rings" read as ordinary section headings.
 
-1.  **The colours are out of date.** The list's background (`.sky` in
-    `src/index.css`) is the old dusk gradient: indigo, mauve, amber, meadow. In v13
-    the world became a blue late-afternoon sky that pales to cream (`#2763a0` to
-    `#f2dfbd` in `src/world/Scene.jsx`). A visitor who presses "Skip to list" leaves a
-    blue world and lands on a purple-orange page. It reads as a different site.
-    `src/world/palette.js` still lists the dusk colours and says they match the list,
-    which is no longer true.
-2.  **The list is a leftover.** The PRD (§5.5) says the list is the P1 page "restyled
-    to sit beside the world". In practice it is the old text document moved onto
-    parchment panels floating on a gradient. Every heading is the same 24px sans, the
-    hero is a short greeting, and nothing tells you the three sections are the
-    world's three rings.
-3.  **For many visitors the list is the whole site.** Visitors with reduced motion,
-    without usable WebGL, or who follow a shared `?list` or `#slug` link never see
-    the world. For them the list is the portfolio. It has to stand on its own.
+**Chosen direction (D3):** a descent through the walls. A Roster of every entry
+sits on the first screen, then one band per wall from outer to centre, beside a
+ring plan that zooms inward. See the Technical Plan.
 
-**Proposed solution:** an editorial-minimal list view. A large display name, two-tone
-section headings ("Selected / work" style), numbered entries divided by thin rules,
-one warm accent taken from the world's roof colour, and a calm cream ground that
-matches the pale band of the world's sky. Everything else in image 1 is left out.
+### Constraints the request runs into
 
-### What the request gets wrong, or leaves unsaid
-
-*   **The inspiration is not minimalist.** Image 1 is a busy layout: a cutout
-    portrait, a circular badge, skill bars, testimonials, a QR code, uppercase
-    tracked labels. "Editorial minimal" here means taking only its type scale,
-    its two-tone headings, its numbered rows and its rules. If we copy more than
-    that, the page stops being minimal.
-*   **"Match the interactive version" conflicts with "minimal".** The world is
-    colourful, painted and full of detail. A minimal page cannot copy that look. The
-    list can only share the world's **palette, section order and vocabulary**
-    (parchment panels, mono labels, underlined links, ring names). This design
-    treats "match" as those shared parts, not a copy of the scene.
-*   **Image 1's project grid needs thumbnails we don't have.** Its "Selected projects"
-    row is four screenshots. Only the org entries have photos (`public/assets/orgs/`).
-    Experience and Projects entries have none. A thumbnail grid would need new
-    images for every entry, and that is a content task, not a layout one. This design
-    keeps the work as text rows.
+*   **"Short" and "creative" pull against each other.** Every creative device (a
+    map, a picker, a loader, a marquee) costs the recruiter time before they reach
+    a fact. Each one must be skippable or add information, not just decorate.
+    Example: a loader like [shanzhy.io](https://shanzhy.io/)'s percentage counter only adds a wait to a
+    page that has no assets to load.
+*   **Hiding text behind clicks breaks a promise the site makes.** PRD §1.3 says
+    every entry's text is in the DOM from first render, and `test/App.test.jsx`
+    checks every entry's `h3` and every moment's `h4` in list mode. A picker that
+    renders only the selected entry would break that and hide content from search
+    and from screen readers. Whatever organisation we pick, every entry stays in
+    the document.
+*   **"Fit the Attack on Titan theme" has hard limits.** PRD §3 forbids the show's
+    names ("Wall Maria/Rose/Sina", "Survey Corps"), its emblems, logo and lettering,
+    and tracing the moodboard. The moodboard's ring-of-walls painting is mood
+    reference only. Any drawing of the rings is our own geometry, taken from
+    `src/world/layout.js`, never traced.
 *   **`ProjectEntry` is shared with the world's info cards.** `src/world/Card.jsx`
-    renders the same component. Restyling an entry in the list also restyles every
-    card in the world, unless the change is scoped. See Open Questions.
-*   **Image 1 uses uppercase and a condensed display face.** The house rules
-    (`CLAUDE.md`) say sentence case everywhere, never uppercase small labels, weights
-    no heavier than 500, and fonts limited to Schibsted Grotesk and JetBrains Mono
-    (Cinzel is no longer loaded in `index.html`). An editorial look needs either a
-    new display face or the existing grotesk at a very large size. That is a
-    Technical Plan decision.
+    renders it. Since the world must not change, the list can't restyle
+    `ProjectEntry`. It needs its own presentation components. The two share
+    `Moments` and `Icon`. The ~30 lines of link markup are duplicated on purpose
+    so `ProjectEntry` stays untouched (D1); see Risks & Mitigations.
+*   **Skills are a house-rule question.** `CLAUDE.md` says tags show only on the
+    world's boards and the list carries them as screen-reader text. A recruiter
+    skimming the list would likely want to see them. Kevin decided to show
+    them in the list (D4).
+*   **Inspiration that could not be read.** [poulo.site](https://www.poulo.site/) refused automated requests
+    (HTTP 429), and the other four came back as text only, without fonts, colours
+    or scripts. What this design borrows from them is structure (numbered indexes,
+    an archive table, a channel-style picker), not their styling.
 
 ## Goals
 
-*   **G1. The list and the world share one palette.** The list background, accent
-    and text colours come from the world's v13 colours. No dusk gradient colours
-    remain in `index.css` or `palette.js` unless the world still uses them.
-*   **G2. An editorial-minimal hero.** Kevin's name is the largest thing on the page,
-    with the bio and the derived "Now" line below it, laid out after image 1's left
-    column (eyebrow, very large name, accent subtitle, short paragraph). No portrait
-    and no badge.
-*   **G3. Two-tone section headings that name the rings.** Each of the three sections
-    gets a heading in image 1's two-line form: one quiet line and one accent line.
-    The heading says the section is one of the world's three walls, in plain words,
-    without proper nouns from the show (PRD §3).
-*   **G4. Numbered rows with thin rules.** Entries keep their position-based numbers
-    (01, 02, ...), set larger and in the accent colour as in image 1. Rows are divided by
-    hairline rules. Titles, years, meta, descriptions, tags, links and moments still
-    render from `site.js` exactly as they do now.
-*   **G5. Every current behaviour still works.** `?list`, `?world`, `#<section>`,
-    `#<slug>`, "Enter the world" with the slug in view, "Skip to list" focus landing,
-    the failure notice, `Reveal`, the photo grid, and the hanging number column at `lg`.
-    The existing tests in `test/App.test.jsx`, `test/Walls.test.jsx`,
-    `test/ProjectEntry.test.jsx` and `test/Card.test.jsx` pass without edits to what
-    they assert.
-*   **G6. Accessibility holds.** All text meets WCAG AA contrast on its background (the
-    accent `#9a4a32` on parchment `#ffebd0` is about 7.5:1, so it can carry text).
-    Links stay underlined. Focus rings, heading order (one `h1`, `h2` per section,
-    `h3` per entry) and reduced motion behave as today.
-*   **G7. Adding an entry is still only a `site.js` edit.** No per-entry styling, no
-    new data fields required.
+*   **G1. A recruiter gets the summary from the first screen.** Without scrolling
+    in a 1280×720 viewport (a 1280×800 laptop after browser chrome), with up to 4
+    entries per wall, the visitor sees Kevin's name, the bio, the "Now" line and an
+    index of every entry with its wall, title and years (where it has them).
+*   **G2. Any entry is one action away.** From the index, one click or tap (or
+    Enter on a keyboard) brings that entry's full text into view, and the URL hash
+    becomes its slug, so it can be shared.
+*   **G3. Organised by the walls, not by stacked sections.** The three rings are
+    the list's visible structure. A visitor can tell which wall an entry belongs
+    to, and that the walls nest (outer → centre), without reading a heading.
+*   **G4. The world's theme, not a new one.** Only the existing typefaces
+    (`font-display`, `font-title`, `font-sans`, `font-label`), the existing colour
+    tokens and the existing `.dispatch`, grain and `Crest` marks are used. No new
+    fonts, no new colours carrying text. The accent stays links-only (`CLAUDE.md`).
+*   **G5. The copy is unchanged.** The list renders every field `site.js` gives
+    today (title, year, meta, description paragraphs, moments with captions, embeds
+    and photos, `href`/`links`), with no edits to the copy.
+*   **G6. Everything stays in the DOM, and every current behaviour still works.**
+    These must keep working: `?list`, `?world`, `#experience`, `#projects`,
+    `#orgs`, `#contact` and `#<slug>` deep links; focus landing on the target or the
+    `h1`; "Enter the world" carrying the slug in view; the failure notice; and one
+    `h1`, an `h2` per wall and an `h3` per entry. `test/App.test.jsx`,
+    `test/Card.test.jsx`, `test/view.test.jsx` and the world tests pass without
+    changes to what they assert. `test/Walls.test.jsx` moves to
+    `test/Descent.test.jsx` with its numbering, placeholder and slug cases
+    unchanged.
+*   **G7. Motion helps or stays out of the way.** Any animation (index hover
+    previews, the ring drawing, reveals) is CSS or `IntersectionObserver` with no new
+    dependency. It is switched off under `prefers-reduced-motion`, and nothing
+    waits on it before content shows.
+*   **G8. Works on a phone.** At 375px every entry is reachable and readable, and no
+    content is "desktop only" ([kierawang.com](https://kierawang.com/)'s "best viewed on desktop" is the
+    pattern to avoid).
+*   **G9. Adding an entry is still only a `site.js` edit.** A new entry shows in the
+    index, its wall and its dossier with no layout work.
 
 ## Non-Goals
 
-*   Any change to the 3D world, its sidebar, signs, loading screen or travel. (Whether
-    the info cards change is an open question, see below.)
-*   Image 1's portrait cutout, circular "open for projects" badge, skill bars, icon
-    feature list, testimonials, QR code, signature, vertical side labels and
-    "view all" arrows.
-*   Project thumbnails or any new imagery.
-*   Images 2 and 3: the character portrait, stickers, tape, handwriting fonts and
-    coloured tag blocks.
-*   New content, new sections, or changes to entry copy or tags.
-*   A dark mode or theme switch (removed in P1 and staying removed).
-*   A router, per-entry pages, or splitting the list by category.
-*   Updating the PRD beyond the list-view section (§5.5) and the stale `CLAUDE.md`
-    description of the list.
+*   Any change to the 3D world: `src/world/**`, `WorldGate`, `Loading`, the info
+    cards, the shared tokens in `@theme`, `.glass`, `.sky` or `ProjectEntry`.
+*   New copy, rewritten descriptions, new entries, or new photos.
+*   A loading screen, percentage counter or intro animation for the list.
+*   Pages per entry, a router, or filters/search beyond what the wall structure
+    gives.
+*   New fonts, icon sets or animation libraries.
+*   Anything from the show or traced from the moodboard (PRD §3).
+*   A dark mode.
 
 ## Decisions
 
-*   **D1 (was Q1). One entry style everywhere.** `ProjectEntry` itself is restyled,
-    so the world's info cards change with the list. Cards cap their own type sizes
-    for their 560px width.
-*   **D2 (was Q2). No new font.** Schibsted Grotesk at a much larger size carries the
-    editorial look. The type rules in `CLAUDE.md` stay (two faces, 400–500).
-*   **D3 (was Q3). Flat parchment.** Full-bleed parchment with grain. No floating
-    panels, no sky behind the list.
-*   **D4. Separate worktree and dev server.** Work on `list-revamp` happens in its
-    own git worktree, so the checkout and dev server running `revamp/3d-p1` are never
-    touched. (Kevin, 2026-12-22: "don't make changes on the same server".)
-
-*   **D5 (was Q4). The branch starts from a copy.** `list-revamp` branches from
-    `d0c7db9`, and its first commit is a copy of `revamp/3d-p1`'s uncommitted
-    working state (Detailed Implementation, Step 0). `revamp/3d-p1` stays
-    uncommitted and untouched.
+*   **D1. The world is untouched.** The list gets its own presentation
+    components. `ProjectEntry` and `Card.jsx` stay as they are.
+*   **D2. Separate worktree and dev server** (carried from the earlier design). The
+    `list-revamp` branch is built in its own git worktree with its own dev server,
+    and the `revamp/3d-p1` checkout and its server are never touched.
+    The branch starts from `bc920c9`, the last commit on `revamp/3d-p1`. This design
+    doc and the archived one aren't committed there, so Step 0 copies them into the
+    worktree as its first commit.
+*   **D3. Organisation: a descent through the walls** (Kevin, 2026-12-23,
+    chosen over a ring plan with a roster, and over a sticky index with
+    write-ups). A short index first, then one band per wall from outer to centre,
+    beside a ring plan that zooms inward as you scroll. Why: it keeps the walls as
+    the visible structure (G3), and the Roster covers fast scanning (G1).
+*   **D4. Skills are visible in the list** (Kevin, 2026-12-23). Each entry shows its
+    `tags` as a small "Skills" line. The world's boards are unchanged.
+    `CLAUDE.md`'s skills rule is updated to say the list shows them too.
 
 ## Open Questions
 
@@ -143,364 +156,380 @@ matches the pale band of the world's sky. Everything else in image 1 is left out
 
 ## Critical User Journeys (CUJs)
 
-### CUJ 1: Recruiter skips the world
+### CUJ 1: Recruiter skims without playing
 
-*   **Given**: A visitor on a desktop with WebGL, in the world, with no card open.
-*   **When**: They press "Skip to list" (or L).
-*   **Then**: The list opens at the top with focus on the `h1`. The page uses the
-    same cream and blue-sky palette as the world they just left, the name is the
-    largest element, and the three sections are listed in ring order.
-
-### CUJ 2: Shared deep link to one entry
-
-*   **Given**: A visitor opens `/?list#bruinplan` on a phone.
+*   **Given**: A recruiter opens a shared `/?list` link on a laptop.
 *   **When**: The page loads.
-*   **Then**: The list scrolls to BruinPlan, whose row shows its number, title, year,
-    meta, description and tags in the new style. The section heading above it shows
-    which wall it belongs to.
+*   **Then**: The first screen shows Kevin's name, the bio, the Now line and an
+    index of every entry grouped by wall. They can read each entry's title, wall
+    and years (where it has them) without scrolling.
 
-### CUJ 3: Reduced-motion visitor
+### CUJ 2: Open one entry from the index
 
-*   **Given**: A visitor with `prefers-reduced-motion: reduce` opens `/`.
-*   **When**: The list opens first, as today.
-*   **Then**: The editorial layout renders with no lift animation, and every entry is
-    visible without waiting on JS.
+*   **Given**: The recruiter is on the list.
+*   **When**: They click "BruinPlan" in the index.
+*   **Then**: BruinPlan's full entry (meta, description paragraphs, moments with
+    screenshots, link) comes into view, the hash becomes `#bruinplan`, and
+    keyboard focus moves to the entry.
 
-### CUJ 4: Back into the world
+### CUJ 3: Deep link from the world
 
-*   **Given**: A visitor on the list, scrolled to the Organizations section.
+*   **Given**: A visitor in the world has DSP's card open.
+*   **When**: They press "Skip to list".
+*   **Then**: The list opens on Delta Sigma Pi's entry with focus on it, in the same
+    fonts and palette as the card they left.
+
+### CUJ 4: Phone with reduced motion
+
+*   **Given**: A visitor on a 375px phone with `prefers-reduced-motion: reduce`.
+*   **When**: They open `/`.
+*   **Then**: The list opens. Nothing animates, the index stacks into one column,
+    and every entry can be reached by scrolling or by tapping it in the index.
+
+### CUJ 5: Back into the world
+
+*   **Given**: A visitor on the list with an entry in view.
 *   **When**: They press "Enter the world".
-*   **Then**: The world opens at the entry nearest the top of the viewport, as today.
+*   **Then**: The world opens at that entry's landmark, as it does today.
 
 ## Technical Plan (Architecture)
 
 ### What stays the same
 
-The component tree, the data and the routing do not change. `App` still renders
-`Ground > NavBar, main (Hero, Walls), Contact`, keeps the list in the DOM in world
-mode, and reads `?list`, `?world` and the hash through `src/lib/view.js`. Every id
-(`#experience`, `#projects`, `#orgs`, `#contact`, `#<slug>`), the `data-slug`
-attributes, the `h1` focus target, `Reveal` and the photo pipeline stay as they
-are. This is a restyle, plus one small data addition (the ring label, below).
+Routing, view switching and data stay as they are: `App` still reads `?list`,
+`?world` and the hash through `src/lib/view.js`, keeps the list in the DOM in
+world mode, lands focus on the target or the `h1`, and finds the entry in view
+for "Enter the world" through `[data-slug]`. `Ground` (the fixed sky layer
+behind the list, plus the grain), `NavBar`, `Reveal`, `Moments`, `Icon`, `Crest`,
+`.dispatch` and every `@theme` token stay as they are. `ProjectEntry` stays as
+it is and is used only by the world's cards.
+
+### Page structure
 
 ```text
 App
-└── Ground            full-bleed parchment + grain   (sky layer removed)
-    ├── NavBar        full-width top bar, no panel
+└── Ground                     sky + grain (unchanged)
+    ├── NavBar                 unchanged
     ├── main
-    │   ├── Hero      eyebrow · greeting · very large name · bio · Now line
-    │   └── Walls     per band: section header (ring label + h2) → hairline → rows
-    │                    └── ProjectEntry   accent number · title/year · meta ·
-    │                                       description · tags · moments · links
-    └── Contact       hairline · "Say hi" · larger links
-
-world/Card.jsx ──► ProjectEntry (same new style, no number, card-sized type)
+    │   ├── Hero               name · bio · Now line · Roster   ← first screen (G1)
+    │   │   └── Roster         three columns, one per wall: crest, wall name,
+    │   │                      then each entry: number · title · years → #slug
+    │   └── Descent            lg: two columns
+    │       ├── RingPlan       sticky, aria-hidden SVG: 3 nested rings, zooms
+    │       │                  to the wall in view, marks the entry in view
+    │       └── WallBand ×3    <section id=band.id> .dispatch, outer → centre
+    │           ├── header     Crest · h2 band name · "Outer wall · 1 of 3"
+    │           └── ListEntry  per entry: id=slug, data-slug, tabIndex −1
+    └── Contact                restyled to sit at the end of the descent
 ```
 
-### Page frame
+### The first screen: Hero + Roster
 
-*   **Ground** drops the fixed `.sky` layer and keeps the grain. The page is one
-    full-bleed parchment surface (`bg-bg`), and the panel gutters go away.
-*   **One content column replaces `PANEL`.** It's centred, about 1040px wide,
-    with `px-6 md:px-12`. Image 1 is wider than today's 840px panel. The extra width
-    goes to the section header's right column, while entry text keeps its 520px
-    measure. The `lg` hanging number column keeps its current numbers (44px column
-    plus 48px gap, `lg:-ml-23`) inside a wider left padding, so titles still line up
-    with the hero text.
-*   `PANEL` in `src/lib/styles.js` is renamed to `COLUMN` (no background, no
-    radius). `UNDERLINE` stays.
+*   **Hero** keeps its content and markup (the eyebrow with the location, the `h1`
+    with the greeting and the name in `font-display`, the bio, `profile.now`). Its
+    spacing is tightened (`pt-12 pb-10`), so the Roster fits in a 1280×720 viewport
+    under the bio. If it doesn't fit, apply in order: (1) the name drops to 72px;
+    (2) Roster titles truncate to one line (`truncate`, full text still in the DOM);
+    (3) the eyebrow moves inline with the greeting. With more than 4 entries per
+    wall, G1 is no longer promised.
+*   **Roster (new, `src/components/Roster.jsx`)** is the short index. It's a `<nav
+    aria-label="All entries">` with three columns at `md`+ and stacked below `md`.
+    Each column has the wall's `Crest` and its name as a `font-label` caption (not
+    a heading, so the `h2`s stay one per wall in the descent), then one link per
+    titled entry. Each link shows the number (`font-label`, `text-label`), the
+    title (`font-title`, 19px, `text-ink`, underlined) and the years (`font-label`).
+    It links to `#<slug>`. Numbers restart in each wall, as in the descent.
+    Placeholder `{}` entries (an open slot, shown as "Coming soon" in the descent)
+    keep their number but are skipped in the Roster.
+*   Clicking a Roster link uses the browser's own hash jump. A small handler then
+    moves focus to the target (`focus({ preventScroll: true })`), so keyboard users
+    land on the entry (CUJ 2). The hash becomes the slug, and an `App` reload on
+    that hash already lands there.
 
-### Colour
+### The descent: WallBand and ListEntry
 
-*   **One accent: terracotta `#9a4a32`.** This is the world's roof tile colour, the
-    `--color-roof` token today, and the closest the palette has to image 1's
-    accent. Its contrast is 7.5:1 on parchment, so it can carry text. The
-    `--color-accent` token changes value from forest `#283f23` to `#9a4a32`. Every
-    `text-accent` and `decoration-accent` then follows: link underlines, hovers,
-    the ↗ arrows, the world sidebar's hover, and card links. A single token change
-    keeps both views on one accent. Forest stays in the 3D scene only (the cape,
-    banners), which uses `palette.js`, not the token.
-*   Links stay underlined. Underline and hover are now the same colour family as
-    the numbers. That's acceptable because the underline, not the colour, marks a
-    link.
-*   **The sky tokens follow v13.** The `--color-dusk/mauve/amber/meadow` values
-    and the `.sky` gradient (still used by `WorldGate`'s loading screen) are
-    repainted to the world's v13 sky (`#2763a0` → `#6faad3` → `#f2dfbd`). That way
-    the loading screen no longer shows the old dusk either. The unused dusk entries
-    in `palette.js` (`zenith`, `mauve`, `amber`, `fog`, `mountains`) are deleted,
-    and its comment is corrected. This one change to the world (a CSS gradient
-    behind the loading screen) is the exception to the "no world changes"
-    non-goal.
+*   **Descent (new, `src/components/Descent.jsx`)** replaces `Walls.jsx`. At `lg`+
+    it's a two-column grid, `[240px_minmax(0,1fr)]`, inside a 1120px-wide column:
+    the `RingPlan` in a `sticky top-8` cell, and the three bands in the other.
+    Below `lg` the plan is hidden and the bands are full width.
+*   **WallBand** (inline in `Descent`) is a `<section id={band.id}>` styled
+    `.dispatch` on parchment, like today's panels. Its header has the `Crest`, an
+    `h2` with `band.name` in `font-display` at 40px, and a depth label in
+    `font-label`: "Outer wall · 1 of 3", "Middle wall · 2 of 3", "Inner wall ·
+    3 of 3". The depth label comes from position, with three fixed words for three
+    rings (PRD §1.4 caps it at three). "Wall" is a common noun, and no show names
+    are used.
+*   **Between bands, a gate.** The top of each band after the first, inside its
+    parchment, is a crenellated wall-top drawn by us: an inline SVG `mask` on a 12px strip in
+    `bg-ink`. Under it is a single `font-label` line: "Through the gate" with that
+    wall's crest. It's decorative (`aria-hidden`), and it's what makes the
+    stack read as passing inward through walls rather than as three boxes.
+*   **ListEntry (new, `src/components/ListEntry.jsx`)** is the list's own entry
+    dossier, a two-column grid at `md`+:
+    *   **Left (160px):** the number in `font-display` at 44px, `text-ink`, then the
+        year and the meta in `font-label` `text-label`, stacked. This is the "stamp"
+        of a field report.
+    *   **Right:** the title, an `h3` in `font-title` at 32–40px (linked with `Icon name="out"`
+        when `href` is set, the same link rules as today), the description in
+        `font-sans` 17px with `whitespace-pre-line` for paragraphs, the **Skills
+        line** (D4) as a `<p>` reading "Skills" in `text-label` followed by the
+        tags joined " · " in `text-nav`, then `<Moments>` and the `links` rows.
+    *   Below `md` it stacks: number and year on one line, then the rest.
+    *   Rows are separated by `FadingRule`, which is kept.
+    *   The wrapper keeps `id={slug}`, `data-slug`, `tabIndex={-1}` and `Reveal`, as
+        `Walls` does today, so deep links, focus landing and `slugInView` work
+        unchanged.
+*   **Placeholders** (`{}` entries) still render `PlaceholderEntry`.
 
-### Type scale (Schibsted Grotesk only, 400)
+### RingPlan: the zooming plan of the walls
 
-| Element | Today | New |
-|---|---|---|
-| Hero name | clamp(46px, 9vw, 72px) | clamp(56px, 13vw, 136px), leading 0.9, tracking -0.05em |
-| Section quiet line (ring label) | — | clamp(28px, 5vw, 48px), `text-nav` |
-| Section h2 (band name) | 24px `text-ink` | clamp(28px, 5vw, 48px), `text-accent` |
-| Entry number | 12px mono `text-label` | 28–32px sans, `text-accent`, tabular-nums, on the title's baseline |
-| Entry title | clamp(26px, 7vw, 32px) | unchanged |
-| Card title (no number) | same as entry | capped at 28px so it fits the 560px card |
-| Labels (year, meta, eyebrow, Now) | 12px mono | unchanged |
+*   **What it draws** (`src/components/RingPlan.jsx`): an `aria-hidden` SVG with
+    three concentric circles whose radii are in the world's proportions. They're
+    imported from `WALL.radii` in `src/world/layout.js`, a pure module with no
+    three.js, so it can join the main bundle. The bundle check guards only three.js
+    and the world chunk's size. Each entry is a small dot at its landmark's real
+    position, taken from `layoutWorld(bands).landmarks` in the same module (top-down
+    `x, z`), computed once on first render.
+*   **What it shows:**
+    *   The wall in view is drawn in `stroke-ink` at 2px, and the others in
+        `stroke-divider`.
+    *   The entry in view has its dot filled `fill-ink`, with its number beside it.
+        The others are `fill-label`.
+    *   The drawing is scaled by a CSS `transform` on its `<g>` so the wall in view
+        is drawn at 92% of the outer wall's radius: `zoom(i) = 0.92 × WALL.radii[0] /
+        WALL.radii[i]` (about 0.92, 1.50 and 3.42 for today's radii of 260, 160 and
+        70). It's a 600ms `ease-out` transition. Rings carry
+        `vector-effect: non-scaling-stroke`, dot radius and label size are divided
+        by the zoom so they stay the same size on screen, and the SVG viewport clips
+        anything outside the box. CSS can't transition `viewBox`, which is why the
+        transform is used.
+    *   Under the drawing, a `font-label` caption names the wall and entry in view
+        ("Projects · 02 Job Agent"), as a visual echo of the world's signs.
+*   **How it knows what's in view.** A new hook, `src/lib/useInView.js`, takes a
+    list of element ids and returns the one crossing the top edge of the viewport,
+    the same line `App.slugInView()` uses, so the plan and "Enter the world" always
+    agree on the entry in view. It keeps the last id that intersected, so gaps and
+    headers don't clear it. `Descent` calls it once, with the slugs. The wall in view
+    is the wall that holds that entry. Without `IntersectionObserver` it returns the
+    first id, so the plan shows the outer wall.
+*   **Reduced motion.** The global rule in `index.css` already cuts transitions to
+    0.01ms, so the zoom becomes a cut. Nothing else in the descent animates
+    except `Reveal`, which is unchanged.
+*   **Why not CSS scroll-driven animations:** `animation-timeline` support is
+    still uneven across browsers, and the plan only needs three discrete states.
 
-Sentence case throughout. No uppercase, no letter-spaced labels, nothing heavier
-than 500.
+### Contact
 
-### Section header (two-tone, image 1's "Selected / projects")
+`Contact` keeps `id="contact"`, the links and the link rules. It becomes the end
+of the descent: a `.dispatch` panel, a `font-display` "Say
+hi" at 32px (in place of the 12px label), and the links at 19px. It isn't an `h2`,
+so the "one `h2` per wall" check in `test/App.test.jsx` keeps its meaning. Its
+`lg:-ml-23` hang goes, because the new entries have no hanging number column.
 
-*   Each band gets a two-line header: a quiet line naming its ring, then the
-    accent `h2` with the band name.
-    *   Experience: "The outer wall" / **Experience**
-    *   Projects: "The middle wall" / **Projects**
-    *   Organizations: "The inner wall" / **Organizations**
-*   The quiet line is a `<p>` before the `h2`, **not inside it**. That keeps every
-    `h2`'s accessible name exactly the band name, which `test/Walls.test.jsx` and
-    `test/App.test.jsx` assert. "Wall" as a common noun is allowed by PRD §3; the
-    names "Wall Maria/Rose/Sina" are not, and the `site-data` guard still runs.
-*   **Data:** each band in `site.js` gains `ring: "The outer wall"` (etc.). It's a
-    band field, not an entry field, so G7 holds. It's optional: a band without
-    `ring` renders the `h2` alone.
-*   **Right column at `md` and up:** a mono label with the entry count, derived
-    ("3 entries"), aligned to the header's baseline. It stands in for image 1's
-    blurb without adding copy. Below `md` it stacks under the header.
-*   A full-width hairline (`border-divider`) closes the header.
+### Motion and interaction (G7)
 
-### Entry row (`ProjectEntry`, shared with cards)
+*   **Kept:** `Reveal` on each entry and on `Contact`, and the hover gesture on links
+    (colour, underline thickness, ↗ nudge).
+*   **New:**
+    *   the RingPlan zoom
+    *   the dot and caption change as entries pass
+*   **Not used** (borrowed ideas rejected): a percentage loader, marquees, custom
+    cursors, letter animation on the name. They delay or distract from the facts
+    (Non-Goals).
 
-*   **Number:** sans, 28–32px, `text-accent`, sitting on the title's baseline in
-    the existing 44px column, so the `pt-2.5` nudge goes. Cards pass no number,
-    as today.
-*   **Rules between rows:** straight hairlines (`border-divider`) instead of the
-    fading gradient, as image 1 has. `FadingRule` is deleted (only `Walls` uses it),
-    and the "rules fade" rule in `CLAUDE.md` is replaced.
-*   **Tags:** the filled chips become plain mono text in `text-label`, spaced
-    apart with no separator character, still a `<ul>` of `<li>`s. Chips are image 1's busiest small element, and
-    dropping the fill is the minimal reading. The list markup doesn't change, so
-    the tests that count tags keep passing.
-*   Year, meta, description, moments, photo grid and the per-season links rows
-    are unchanged.
+## Risks & Mitigations
 
-### Hero
-
-Image 1's left column, without portrait, badge or signature:
-eyebrow (location, with its short rule) → greeting "Hi, I'm" in `text-nav` → the
-name at display size → bio (max 600px) → the Now line, where "Now" is `text-accent`
-and the titles are `text-ink`. A full-width hairline closes the hero. `h1` keeps
-greeting and name as one heading, with `tabIndex={-1}`.
-
-### Nav and contact
-
-*   **NavBar:** a full-width row at the top of the column. "Kevin Liu" sits at the
-    left as a 13px `text-ink` home link to `#` (the `h1`), and the section links plus
-    "Enter the world" sit at the right. Same `ITEM` styling and tap-target insets.
-    No panel and no background.
-*   **Contact:** a hairline, then the same two-tone header pattern: quiet "Say hi"
-    and accent links set at 20px, still underlined. This replaces the 12px "Say hi"
-    label in the number column. `#contact` stays on the footer.
-
-### Responsive behaviour
-
-*   Below `md`: one column. The section header's count stacks under the `h2`, the
-    hero name clamps to 56px, and the number sits above the title, as today.
-*   `md`+: the 44px number column appears.
-*   `lg`+: the number column hangs into the left padding.
-
-### Risks in this plan
-
-*   **The accent change reaches the world's UI.** The sidebar hover, sign hover
-    and card links turn terracotta. That follows from D1 and the single-accent
-    choice. Keeping forest for links would mean two accents on a minimal page.
-*   **A 136px name and long names.** "Kevin Liu" fits at 320px wide at 56px. A
-    longer `profile.name` would wrap, which is acceptable at 0.9 leading.
-*   **`World.jsx` uses `font-display`,** which no longer maps to a loaded font
-    (Cinzel was removed). This predates the redesign and is out of scope. It's
-    noted here so nobody mistakes it for this change.
+*   **The page is long.** → The Roster sits on the first screen (G1), with the
+    fallback order in "The first screen". Checked by eye in Verification.
+*   **Two entry components.** `ListEntry` and `ProjectEntry` both render
+    `href`/`links`, about 30 lines of duplicated link markup. → The duplication is
+    deliberate, so `ProjectEntry` stays untouched (D1), and a comment in each file
+    points to the other.
+*   **`useInView` edge states** (an empty capture band, two entries in it at once).
+    → It keeps the last id and breaks ties by document order, and both cases are
+    tested.
+*   **`WALL.radii` or the landmark layout changes in the world.** → The zoom and the
+    dot positions are derived from `src/world/layout.js`, so the plan follows the
+    world without edits.
+*   **Security:** none. It's a static, client-only page with no new inputs, and the
+    hash is only compared against known ids (PRD §7.3).
+*   **Scale:** the Roster and the bands grow with `site.js`. The PRD caps each ring at
+    8 entries (`test/site-data.test.jsx`). G1 is promised up to 4 per wall.
 
 ## Alternatives Considered
 
-These are the options put to Kevin on 2026-12-22 and not chosen, plus two that the
-Technical Plan rules out.
+### Organisation
 
-### Direction
+#### Alternative A: Ring plan + roster
 
-#### Alternative A: Character-led (inspiration image 2)
+*   **Pros**: The walls are the structure from the first screen. A drawn plan of the
+    rings with numbered landmark dots sits beside one roster table of all ten
+    entries, and hovering a row lights its dot.
+*   **Cons**: The same index is shown twice (plan and table). On a phone the plan
+    shrinks to decoration.
+*   **Reason for Rejection**: The index is shown twice (plan and table), and on
+    phones the plan is decoration (G8). The descent shows the index once (the
+    Roster) and keeps the walls as structure (G3). Decided by Kevin, 2026-12-23.
 
-*   **Pros**: The world's scout as the hero image ties the list to the world more
-    visibly than anything else could.
-*   **Cons**: It needs a rendered or drawn portrait of the scout, which is a new asset
-    (the 3D model renders only inside the lazy world chunk). A large character image
-    isn't minimal.
-*   **Reason for Rejection**: Rejected by author: the editorial-minimal direction
-    was chosen instead.
+#### Alternative B: Sticky index + write-ups (kierawang.com's split)
 
-#### Alternative B: Quiet text-first (keep today's layout, fix the palette only)
+*   **Pros**: The fastest to scan and navigate. A fixed numbered index on the left,
+    every write-up scrolling on the right.
+*   **Cons**: The walls become plain groups in a list, the least themed option. A
+    ten-item index with group headers barely fits on short laptop screens.
+*   **Reason for Rejection**: It satisfies G1 and G2, but it reduces the walls to
+    group labels, which fails G3, the theme requirement. The descent keeps B's
+    speed for recruiters by putting the Roster on the first screen. Decided by
+    Kevin, 2026-12-23.
 
-*   **Pros**: The smallest diff. It fixes the dusk/blue mismatch on its own.
-*   **Cons**: The list stays the leftover P1 document with no identity, which is the
-    second half of the problem.
-*   **Reason for Rejection**: Rejected by author: it doesn't change how the list
-    looks.
+#### Alternative C: One chronological timeline (an expedition log)
 
-#### Alternative C: Image 1 type plus image 2's character
+*   **Pros**: Recruiters read timelines quickly.
+*   **Cons**: The four organizations have no years, so they can't be placed on it,
+    and ProbatAI is a future date. It also makes the walls secondary, which breaks
+    G3.
+*   **Reason for Rejection**: Not offered. It fails G3 and the organizations'
+    missing years.
 
-*   **Pros**: Editorial structure plus a visible link to the world.
-*   **Cons**: Everything Alternative A costs, on top of the editorial work.
-*   **Reason for Rejection**: Rejected by author.
+#### Alternative D: A picker that shows one entry at a time (nahiyan.codes' channels)
 
-#### Alternative D: Playful notebook (inspiration image 3)
+*   **Pros**: Compact and playful.
+*   **Cons**: Rendering only the selected entry takes the other entries' text out of
+    the DOM. That breaks PRD §1.3, `test/App.test.jsx`, search and screen readers
+    (G6).
+*   **Reason for Rejection**: Not offered. It conflicts with G6.
 
-*   **Pros**: Memorable.
-*   **Cons**: Stickers, tape, handwriting and coloured blocks are the opposite of
-    minimal, and handwriting fonts would add files and break the type rules.
-*   **Reason for Rejection**: Not offered as a direction. It contradicts the
-    "minimalist" brief.
+### Skills
 
-### Scope of the entry style
+#### Alternative E: Keep skills screen-reader only
 
-#### Alternative E: Restyle the list only, from its wrappers
+*   **Pros**: The house rule stands, and the list is shorter.
+*   **Cons**: A recruiter who never enters the world never sees Kevin's stack.
+*   **Reason for Rejection**: A recruiter who never enters the world, the list's
+    main visitor, never sees the stack. Decided by Kevin, 2026-12-23 (D4).
 
-*   **Pros**: The world's cards don't change.
-*   **Cons**: Most of the change lives inside `ProjectEntry` (the number, the rules,
-    the tags), so the wrappers would have to override its classes, which breaks
-    when it changes. The list and the cards would also disagree on how an entry
-    looks.
-*   **Reason for Rejection**: Rejected by author: one style everywhere (D1).
+### Mechanisms inside the descent
 
-#### Alternative F: A `variant` prop on `ProjectEntry`
+#### Alternative F: CSS scroll-driven animation for the ring zoom
 
-*   **Pros**: The world's cards don't change, and there's still only one component.
-*   **Cons**: Two looks to keep in sync and test. Every new field gets styled twice.
-*   **Reason for Rejection**: Rejected by author: one style everywhere (D1).
+*   **Pros**: No JavaScript, and the zoom tracks the scroll continuously.
+*   **Cons**: `animation-timeline` support is still uneven across browsers, and it
+    would need a separate reduced-motion gate (PRD §10). The plan only needs three
+    states.
+*   **Reason for Rejection**: Three discrete states don't need continuous
+    scroll-linking, and `animation-timeline` needs its own reduced-motion handling.
+    One `IntersectionObserver` hook and a CSS transition are used instead.
 
-### Typeface
+#### Alternative G: Restyle `ProjectEntry` and share it with the world's cards
 
-#### Alternative G: One serif display face (for example Instrument Serif)
+*   **Pros**: One entry component, so no duplicated link markup.
+*   **Cons**: Every world card would change. That breaks D1 ("the world is
+    untouched").
+*   **Reason for Rejection**: It changes every world card, which breaks D1.
+    `ListEntry` is separate, and the duplication is accepted.
 
-*   **Pros**: The closest to image 1's serif and sans pairing.
-*   **Cons**: About 20–40KB more font to download, a fourth type role, and card
-    titles would change face inside the world.
-*   **Reason for Rejection**: Rejected by author: Schibsted Grotesk at a larger size
-    (D2).
+#### Alternative H: Evenly spaced ring dots
 
-#### Alternative H: One condensed grotesk (for example Anton) for the name
+*   **Pros**: Needs no landmark data.
+*   **Cons**: The plan wouldn't match the world. The real positions come from
+    `layoutWorld` in the same pure module the plan already imports, at no extra
+    cost.
+*   **Reason for Rejection**: There is no saving, only a mismatch. The real landmark
+    positions are used (Stage 5 review, 2026-12-23).
 
-*   **Pros**: The strongest editorial signal.
-*   **Cons**: These faces are set uppercase and heavy, which conflicts with the
-    sentence-case and 500-weight rules. It's the least minimal option.
-*   **Reason for Rejection**: Rejected by author (D2).
+#### Alternative I: Borrowed effects (percentage loader, marquee, custom cursor, animated name)
 
-### Background
-
-#### Alternative I: A band of the world's blue sky behind the hero only
-
-*   **Pros**: The first screen visibly echoes the world.
-*   **Cons**: Text on the sky needs contrast checks, and on short phone screens the
-    band pushes the name down.
-*   **Reason for Rejection**: Rejected by author: flat parchment (D3).
-
-#### Alternative J: Keep the floating panels and recolour the gradient to blue
-
-*   **Pros**: The smallest diff and the strongest colour match.
-*   **Cons**: Boxed panels on a colourful ground aren't editorial-minimal.
-*   **Reason for Rejection**: Rejected by author: flat parchment (D3).
-
-### Ruled out by the Technical Plan
-
-#### Alternative K: Two accents (forest for links, terracotta for numbers and headings)
-
-*   **Pros**: The world's sidebar and card hovers stay green, as they are today.
-*   **Cons**: Two accent colours on a page whose brief is minimal. Image 1 uses one.
-*   **Reason for Rejection**: Rejected by author when approving the Technical Plan
-    (one accent, `--color-accent` becomes `#9a4a32`).
-
-#### Alternative L: Image 1's thumbnail grid for projects
-
-*   **Pros**: The most recognisable part of image 1.
-*   **Cons**: Experience and Projects have no images. It would need a screenshot for
-    every entry, which is a content task, and an entry without one would leave a gap.
-*   **Reason for Rejection**: Rejected by author (non-goal: no new imagery).
+*   **Pros**: These are the inspiration sites' most noticeable motion.
+*   **Cons**: Each one delays or distracts from the facts, and a loader only adds a
+    wait to a page with nothing to load.
+*   **Reason for Rejection**: Each one delays the facts (Problem 1). A loader adds a
+    wait to a page with nothing to load (Non-Goals).
 
 --------------------------------------------------------------------------------
 
 ## Detailed Implementation
 
-Paths in the steps below are relative to the new worktree, unless they start with
-`MAIN/`, which means the existing checkout at
-`/Users/raink/Documents/GitHub/personal portfolio` (`revamp/3d-p1`). `MAIN/` is
-**read from and never written to**, and its dev server is never stopped or
-restarted (D4).
+`MAIN/` means the existing checkout at
+`/Users/raink/Documents/GitHub/personal portfolio` on `revamp/3d-p1`. It is
+never edited, and its dev server is never stopped or restarted (D2). Every other
+path is relative to the new worktree.
 
-### Step 0: Worktree and first commit (Q4 decided: option C, copy)
+### Step 0: Worktree
 
-1.  Create the worktree and branch from the shared commit. `main` and
-    `revamp/3d-p1` both point at `d0c7db9`:
-    `git -C MAIN worktree add "../personal-portfolio-list-revamp" -b list-revamp d0c7db9`.
-    This writes only to `MAIN/.git` (a new worktree entry and branch ref). It
-    doesn't touch `MAIN/`'s working files, index or server.
-2.  Copy the uncommitted state of `MAIN/` into the worktree:
-    *   Tracked changes, including the staged deletions and the
-        `Projects → Walls` renames: run `git -C MAIN diff HEAD --binary` and
-        apply the result in the worktree with `git apply`.
-    *   Untracked files: copy every path from
-        `git -C MAIN ls-files --others --exclude-standard`, **except**
-        `docs/portfolio inspo/` (see below). This design doc,
-        `docs/designs/list-revamp.md`, is copied with the rest of `docs/`.
-    *   Ignored paths (`node_modules`, `photos/`, `docs/moodboard/`, `dist`) are
-        not copied. Run `npm install` in the worktree.
-3.  **`docs/portfolio inspo/` is not git-ignored today.** It holds other people's
-    published designs, and one of them shows a real person's photo. It must never
-    be committed. Add `docs/portfolio inspo/` to `.gitignore` in the worktree.
-    `MAIN/.gitignore` gets the same line when the branches meet.
-4.  Run `npm test` and `npm run build` in the worktree. Both must pass before any
-    change is made, which proves the copy is complete.
-5.  Commit: "copy revamp/3d-p1 working state as the list-revamp base". The known
-    cost of option C: later edits in `MAIN/` have to be copied over by hand, and
-    that commit duplicates `revamp/3d-p1`'s eventual commit.
-6.  Run the worktree's own dev server: `npm run dev -- --port 5174 --strictPort`.
-    `MAIN/` keeps port 5173.
+1.  `git -C "MAIN" worktree add ../personal-portfolio-list-revamp -b list-revamp bc920c9`.
+    `bc920c9` was the tip of `revamp/3d-p1` when this was written. This writes only
+    a branch ref and a worktree entry inside `MAIN/.git`.
+2.  In the worktree: `npm ci`, then `npm test`, `npm run build` and `npm run size`.
+    All three must pass before any edit.
+3.  Copy `MAIN/docs/designs/list-revamp.md` (this document) and
+    `MAIN/docs/archive/list-revamp-editorial-minimal.md` into the same paths in the
+    worktree, and commit them first: "docs: list view descent design". At
+    `bc920c9`, `docs/designs/list-revamp.md` is tracked and holds the old design, so
+    this commit overwrites it and adds the archived copy. Don't discard the staged
+    rename in `MAIN/` before the branch holds both files. The review reports in
+    `MAIN/` stay there.
+4.  Dev server: `npm run dev -- --port 5174 --strictPort`. `MAIN/` keeps 5173.
+5.  Photo originals (`photos/`) aren't needed: the WebPs and `photos.json` are
+    committed.
 
-### Step 1 onward: files changed, created or deleted
+### Order of work
+
+Each phase ends with `npm test` passing.
+
+1.  `styles.js` (`WIDE`), and `useInView` with its test.
+2.  `ListEntry` and `RingPlan` with their tests.
+3.  `Descent`, the `App` swap, deleting `Walls.jsx`, and renaming the test.
+4.  `NavBar`, `Hero`, and `Roster` with its test.
+5.  `Contact`, and deleting `PANEL`.
+6.  `CLAUDE.md`, `TESTING.md` and the PRD.
+
+### Files
 
 | File | Change | Why |
 |---|---|---|
-| `.gitignore` | Add `docs/portfolio inspo/` | Keep the third-party inspiration images out of git (Step 0.3) |
-| `src/index.css` | `--color-accent` becomes `#9a4a32`, with its comment rewritten (one accent, AA on parchment at 7.5:1, still underlined). The `--color-dusk/mauve/amber/meadow` tokens are renamed to `--color-sky-top/sky-mid/sky-low` and given the v13 values `#2763a0`, `#6faad3`, `#f2dfbd`. The `.sky` gradient is rebuilt from them (three stops). The `--color-roof` comment no longer says "never carries text" (it's now the accent's value; keep the token, the scene no longer reads it). The grain stays | G1 and the single accent. `.sky` is still the loading screen's background, used by `WorldGate` |
-| `src/world/palette.js` | Delete every key with no `PALETTE.<key>` reference. Today only `parchment`, `skin`, `titanSkin` and `banners` are read, so that check runs again at implementation time. Rewrite the header comment: it no longer claims to match the list's tokens. Remove the unused `PALETTE` import from `World.jsx` if nothing in it reads `PALETTE` | The file says it matches the list, which is no longer true. Dead keys hide what the scene really uses |
-| `src/world/World.jsx` | Only the unused import above, if confirmed. No visual change | Cleanup only |
-| `src/lib/styles.js` | `PANEL` becomes `COLUMN`: `mx-auto w-full max-w-[1040px] px-6 md:px-12 lg:pl-28`, with no background, no radius and no right-padding override. Update the comment (the hang is still 92px into the 112px left padding). `UNDERLINE` unchanged | One content column on flat parchment (D3) |
-| `src/components/Ground.jsx` | Remove the `.sky` layer and the `px-3 py-6 md:px-6` gutter wrapper. Keep the grain layer and `relative isolate`. Rewrite the comment | D3: no sky behind the list |
-| `src/components/NavBar.jsx` | Use `COLUMN`, drop `rounded-b-none`, and lay out with `justify-between`: a "Kevin Liu" link on the left (`href="#"`, `ITEM` style, `text-ink`), and the existing `navLinks` plus "Enter the world" on the right, unchanged | Image 1's top bar. Behaviour unchanged |
-| `src/components/Hero.jsx` | Use `COLUMN`, drop the panel classes, and keep `pt-20 pb-16 md:pt-28 md:pb-24`. Name: `text-[clamp(56px,13vw,136px)] leading-[0.9] tracking-[-0.05em]`. The "Now" span becomes `text-accent`. Add a closing `border-b border-divider` | G2 |
-| `src/components/Walls.jsx` | Each `<section>` uses `COLUMN` and `scroll-mt-8 pt-16`. Header block: if `band.ring` exists, a `<p>` before the `h2` at the quiet-line size in `text-nav`; then the `h2` at the same size in `text-accent`; then, at `md`+, in a right-aligned flex slot, a mono `text-label` count `"{n} entries"` / `"1 entry"`, where `n` counts entries with a `title`; then a `border-b border-divider` hairline. Between rows, `border-t border-divider` on every row after the first, in place of `<FadingRule />`. Ids, `data-slug`, `tabIndex`, `Reveal` and the `lg:-ml-23` hang are unchanged | G3, G4 |
-| `src/components/FadingRule.jsx` | **Delete** | Straight hairlines replace it. `Walls` was its only user |
-| `src/components/ProjectEntry.jsx` | Number: `text-[clamp(26px,7vw,32px)]` sans `text-accent tabular-nums leading-none`, with the `pt-2.5` nudge removed and the grid set to `items-baseline`. Title: unchanged when `number` is set. Without `number` (a card), cap it at `text-[clamp(24px,6vw,28px)]`. Tags: keep the `<ul>`/`<li>`, drop the chip classes, set them as `font-mono text-xs text-label`, spaced with `gap-x-4` and no separator character. Screen readers read CSS-generated separators aloud, and spacing is enough. Everything else is unchanged | G4, D1 (cards follow) |
-| `src/components/Contact.jsx` | Use `COLUMN`, drop `mt-16 pt-24` panel spacing for `mt-24 pt-16 border-t border-divider`. Replace the 12px "Say hi" label with a `<p>` in the quiet-line size and `text-nav`. Links at `text-[20px]`, keeping `UNDERLINE`, `rel`, `target` and the tap-target inset. The grid and the `lg:-ml-23` hang go: the header now lines up with the section headers | The Technical Plan's contact pattern |
-| `src/data/site.js` | Add `ring: "The outer wall"`, `"The middle wall"` and `"The inner wall"` to `experience`, `projects` and `orgs`. Add one line to the bands comment: `ring` is the optional quiet line above the band's heading | G3 |
-| `src/world/Card.jsx` | **No change.** It renders `ProjectEntry` without `number`, so it gets the capped title and the new tags. Listed so the reviewer checks a card by eye | D1 |
-| `src/components/WorldGate.jsx`, `src/App.jsx`, `src/lib/view.js`, `src/components/Reveal.jsx`, `src/components/Moments.jsx`, `src/components/Eyebrow.jsx`, `src/components/PlaceholderEntry.jsx` | **No change** | Behaviour is preserved (G5). `PlaceholderEntry` inherits the new number style if it shares the markup. Check by eye |
-| `test/Walls.test.jsx` | Add fixtures: a `ring` on `experience` and none on `orgs`. New cases: (a) the ring line renders and the `h2`'s accessible name is still exactly the band name; (b) a band without `ring` renders no ring line; (c) the count reads "1 entry" for one titled entry and "2 entries" for the projects fixture (the `{}` placeholder isn't counted). Existing cases unchanged | CLAUDE.md: test both sides of every conditional, and test what the page promises |
-| `test/ProjectEntry.test.jsx` | One new case: tags still render as one `listitem` each, with their text exactly the tag | Guards the tag change |
-| `test/site-data.test.jsx` | One new case: every band's `ring`, if present, passes the existing §3 proper-noun guard. The guard already scans `src/`, so this is a check that it reaches `site.js`, not new logic. Skip it if the guard is shown to cover `site.js` already | §3 guardrail |
-| `test/App.test.jsx`, `test/Card.test.jsx`, `test/view.test.jsx` | **No change expected.** They must pass unedited | G5 is checked by tests that don't change |
-| `CLAUDE.md` | Rewrite the out-of-date P1 wording in Project Overview, Design System and Layout Notes to match: flat parchment, `COLUMN`, a single terracotta accent, sky tokens only for the loading screen, straight hairlines (remove "Rules fade"), plain mono tags (remove "outlined chips"), two-tone section headers with `ring`, and the nav name link. Remove the Cinzel and plaque references | Keeps the house rules true. Other sessions read this file |
-| `docs/portfolio-revamp-prd.md` | Rewrite §5.5 (list view) to describe the editorial-minimal list and point to `docs/designs/list-revamp.md`. Add a v14 line to "Status and history" | The PRD is the spec of record |
-| `docs/designs/list-revamp.md` | This document. It was written into `MAIN/docs/designs/` and arrives with the Step 0 copy | The design of record |
+| `src/lib/useInView.js` | **Create.** `useInView(ids)` returns the id of the element crossing the top edge of the viewport: one `IntersectionObserver` with `rootMargin: "0px 0px -100% 0px"`, the same line `App.slugInView()` uses. It keeps a `Set` of the ids now intersecting, updated from each callback. While the set isn't empty, the active id is the first id in `ids` order that's in it. When the set is empty, the previous id stays. `ids` must be a stable array (a module-scope constant, as `App.jsx` does for `slugs`), and the effect is keyed on `ids.join()`. Without `IntersectionObserver`, or before anything intersects, it returns `ids[0]`. Ids with no element are skipped. It disconnects on unmount | Feeds RingPlan the entry in view, on the same line as "Enter the world" |
+| `src/components/RingPlan.jsx` | **Create.** Prop: `active` (a slug). It imports `bands` from `../data/site` and `WALL`, `layoutWorld` from `../world/layout.js`, and computes the landmarks once, on first render (a module-level cache). The active band is the band holding the active slug. An `aria-hidden` `<svg viewBox="-270 -270 540 540">` with a `<g>` styled `transform: scale(${zoomFor(i)})`, `transform-origin: 0 0` (the rings' centre in user space) and `transition: transform 600ms ease-out`. `zoomFor(i) = 0.92 * WALL.radii[0] / WALL.radii[i]`. Inside: one `<circle r={WALL.radii[i]}>` per band, `vector-effect="non-scaling-stroke"`, `stroke-ink` 2px when active and `stroke-divider` 1px otherwise. One dot per landmark at `position[0], position[2]`, radius `4 / zoom`, `fill-ink` when active and `fill-label` otherwise. Each dot has `data-dot={slug}`, and the active ring and dot have `data-active`. Dots never carry `id` or `data-slug`, which `slugInView()` and App.test's one-element-per-slug check would pick up. Below the SVG, a `font-label text-sm text-ink` caption: "{band.name} · {number} {title}". Exports `zoomFor` | The zooming plan (D3) |
+| `src/components/Roster.jsx` | **Create.** It imports `bands` from `../data/site`. `<nav aria-label="All entries" className="mt-10 grid gap-8 md:grid-cols-3">`. One column per band: a caption row (`Crest ring={i}` plus `band.name` in `font-label text-sm text-label`), then an `<ol>` of titled entries. Each `<li>` holds an `<a href={`#${slug}`}>` with the number (`font-label text-label`, by position, so it matches the descent), the title (`font-title text-[19px] text-ink`, with the `UNDERLINE` span), and the year (`font-label text-label`) when the entry has one. The `onClick` calls `document.getElementById(slug)?.focus({ preventScroll: true })` synchronously, without `preventDefault`, so the default hash navigation still scrolls | The first-screen index (G1, G2) |
+| `src/components/ListEntry.jsx` | **Create.** Same props as `ProjectEntry`. At `md`+, a `md:grid-cols-[160px_minmax(0,1fr)] md:gap-10` grid with `py-9`. The stamp column holds the number (`font-display text-[44px] text-ink`), then the year and meta (`font-label text-sm text-label`). The dossier holds the `h3` title (`font-title`, `clamp(32px,8vw,40px)`), the description, the Skills line, `Moments`, and the `links` rows. Below `md` it stacks, with the number and year on one line. The `href` title link and the `links` rows copy `ProjectEntry`'s markup and link rules. Skills: `tags?.length > 0 && <p className="mt-5 font-label text-sm"><span className="text-label">Skills</span> <span className="text-nav">{tags.join(" · ")}</span></p>`. Reuses `Moments`, `Icon` and `UNDERLINE`. The header comment points to `ProjectEntry` ("keep link rules in step") | The list's dossier (D1, D4, G5) |
+| `src/components/ProjectEntry.jsx` | Add one comment line: "The list renders entries with ListEntry; keep link rules in step." No code change | Points to the duplicated link markup (D1) |
+| `src/components/Descent.jsx` | **Create**, replacing `Walls.jsx`. `SLUGS` is a module-scope constant. A wrapper `mx-auto mt-16 max-w-[1120px] px-3 md:px-6 lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-10`. The left cell is `hidden lg:block`, holding `<div className="sticky top-8"><RingPlan active={useInView(SLUGS)} /></div>`. The right cell is `flex flex-col gap-16`, with one `<section id={band.id} className="dispatch scroll-mt-8 rounded-md bg-bg px-6 py-2 md:px-12">` per band. Each section has a `Gate` as its first child (every band after the first), then a header with `Crest`, the `h2` (`font-display text-[40px] font-medium`) and the depth label (`DEPTH = ["Outer wall", "Middle wall", "Inner wall"]` plus ` · {i + 1} of {bands.length}`), then the entries. Each entry keeps the current `Walls` wrapper (`Reveal`, `FadingRule` between rows, `id`, `data-slug`, `tabIndex`, `scroll-mt-8`, without `lg:-ml-23`) around `ListEntry` or `PlaceholderEntry`. `Gate({ ring })` (inline, `aria-hidden`, `data-gate`) is a 12px `bg-ink` strip with an SVG `mask-image` of square merlons (8px tooth, 8px gap), then a `font-label text-sm text-label` line: "Through the gate" with `Crest ring={ring}` | The descent (D3) |
+| `src/components/Walls.jsx` | **Delete** | Replaced by `Descent` |
+| `src/components/NavBar.jsx` | Swap `PANEL` for `WIDE`. Nothing else changes | It joins the hero as one panel, so the two keep one width |
+| `src/components/Hero.jsx` | Keep the markup. Change the spacing to `pt-12 pb-10 md:pt-16 md:pb-12` and the bio's top margin to `mt-6`. Render `<Roster />` after the Now line. Swap `PANEL` for `WIDE`, so the three roster columns fit | G1 |
+| `src/components/Contact.jsx` | Swap `PANEL` for `WIDE`. It already uses `Reveal`, and it gets no gate. "Say hi" becomes `<p className="m-0 font-display text-[32px] font-medium">`. Set the link text to `text-[19px]`. Remove the grid and the `lg:-ml-23` hang. `id="contact"` and the link attributes are unchanged | End of the descent |
+| `src/App.jsx` | Import and render `Descent` in place of `Walls`. Nothing else changes | Wiring |
+| `src/lib/styles.js` | Add `WIDE = "mx-auto w-full max-w-[1120px] rounded-md bg-bg px-6 md:px-12"`. Delete `PANEL` and its comment: NavBar, Hero and Contact all move to `WIDE`, and the bands set their own classes | One width for the nav, hero, descent and contact |
+| `test/Walls.test.jsx` → `test/Descent.test.jsx` | Rename, and render `Descent`. Keep the existing cases (an anchored section and an `h2` per band, numbering by position, an id per slug, placeholders). In the fixture, give "First" `tags: ["X", "Y"]`. Add: (a) the depth labels read "Outer wall · 1 of 3" … "Inner wall · 3 of 3"; (b) "First" shows "Skills" and "X · Y" as visible text, and "Second" shows no Skills line; (c) `[data-gate]` counts `bands.length - 1`, each `aria-hidden` | Both sides of the new conditionals |
+| `test/Roster.test.jsx` | **Create.** It mocks `../src/data/site` with the same fixture. One link per titled entry, each `href` is `#<slug>`, the numbers match the descent's, placeholders are skipped, and a year shows only when the entry has one. Clicking a link focuses a `<div id=… tabIndex={-1}>` target rendered beside the Roster | G1, G2 |
+| `test/RingPlan.test.jsx` | **Create.** It mocks `../src/data/site` with the same fixture. One circle per band. With `active="second"`, the Projects circle and the `second` dot carry `data-active`, and the caption reads "Projects · 02 Second". With each band's first entry active in turn, the `<g>`'s `transform` reads `scale(${zoomFor(i)})`. No dot carries `id` or `data-slug` | The zoom wiring and the slug-hook guard |
+| `test/useInView.test.jsx` | **Create.** Without `IntersectionObserver`, it returns the first id. With a stub observer that reports the second id intersecting, it returns that id. When the observer then reports it leaving, it keeps that id. When two ids intersect at once, it returns the first in `ids` order. It disconnects on unmount | Both paths of each branch |
+| Every other test | **No change.** They must pass unedited (G6) | Behaviour preserved |
+| `CLAUDE.md` | Update: Project Structure (`Descent`, `Roster`, `RingPlan`, `ListEntry`, `useInView`, with `Walls` gone); line 17 (840px panels become the 1120px `WIDE` column); line 25 (`styles.js` holds `WIDE`, `UNDERLINE` and `KEYCAP`); line 49 (drop the 112px/92px hang rationale); lines 50 and 56 (list numbers are `font-display` `text-ink`, and "Say hi" is `font-display`); the Skills rule (the list shows skills visibly, and the world's boards are unchanged); Scroll Reveal ("Used by `Descent`"); Layout Notes and Breakpoints (describe the descent, the Roster and the `lg` ring plan, and drop the `lg:-ml-23` text) | Keeps the house rules true |
+| `TESTING.md` | `test/Walls.test.jsx` → `test/Descent.test.jsx` in the integration example | Stale path |
+| `docs/portfolio-revamp-prd.md` | Rewrite §5.5 (list view) to describe the descent and point to `docs/designs/list-revamp.md`. Replace `Walls.jsx` and `test/Walls.test.jsx` in §9 and §12 with `Descent`. Add the next version line (v21, or v22 if the PRD drift fix lands first) to Status and history | The spec of record |
+| `docs/designs/list-revamp.md`, `docs/archive/list-revamp-editorial-minimal.md` | Arrive with Step 0.3 | The design of record |
 
 ### Verification
 
-1.  `npm test` and `npm run build` pass in the worktree. `test/bundle-size.test.jsx`
-    passes (no new font or dependency).
-2.  By eye on `localhost:5174`, at 375px, 768px and 1280px wide:
-    *   the hero name is the largest element and fits at 375px
-    *   the numbers line up on the title baseline
-    *   titles line up with the hero text at `lg`
-    *   no sky appears anywhere on the list
-    *   one world card (`?world#bruinplan`) shows the capped title and plain tags
-    *   the loading screen is blue, not dusk
-3.  Contrast spot-check in DevTools: accent on parchment, label on parchment,
-    nav on parchment. All AA.
-4.  Keyboard: Tab through nav → sections → contact. "Skip to list" lands on the
-    `h1`.
-5.  Kevin reviews on `localhost:5174` before anything is pushed. `list-revamp` is
-    not merged into `revamp/3d-p1` or `main` in this work.
+1.  `npm test`, `npm run build` and `npm run size` pass in the worktree. `size`
+    checks that the main bundle has no three.js and that the world chunk is under
+    350 KB gzipped (`scripts/bundle-size.mjs`).
+2.  By eye on `localhost:5174`:
+    *   **1280×720 viewport:** the name, bio, Now line and the full Roster are all
+        visible without scrolling (G1). The RingPlan zooms as the first entry of
+        each wall reaches the top of the screen, stays centred on the rings, and its
+        dot follows the entry at the top.
+    *   **375px width:** no horizontal scroll, no clipped or overlapping text, the
+        Roster stacks, and the RingPlan is hidden (G8).
+    *   **Reduced motion** (DevTools emulation): the zoom cuts instead of animating,
+        through the global rule in `index.css`.
+    *   **`?list#delta-sigma-pi`:** the page scrolls to DSP.
+    *   **From the world, DSP's card → "Skip to list":** the list opens on DSP with
+        focus on it (CUJ 3).
+    *   **"Enter the world" with Job Agent at the top of the screen:** the world
+        opens at Job Agent's landmark.
+    *   **`?world`:** the world, its cards and its loading screen show no visible
+        difference from `MAIN/`'s server at 5173 (D1).
+3.  Keyboard: Tab goes nav → Roster links → the links inside entries → contact.
+    Enter on a Roster link moves focus to its entry.
+4.  Kevin reviews on 5174. Nothing is pushed or merged in this work.
