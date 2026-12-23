@@ -1,6 +1,7 @@
 import { navLinks } from "../data/site";
 import { UNDERLINE } from "../lib/styles";
 import ScoutMark from "./ScoutMark";
+import MusicToggle from "./MusicToggle";
 
 // The ::after strip pads the tap target to 44px tall without moving the text
 // or stretching the focus ring. On a phone the links wrap to two rows, so it
@@ -31,6 +32,7 @@ export default function NavBar({ webgl = false, onEnterWorld }) {
           Enter the world
         </button>
       )}
+      <MusicToggle className="-my-2 -mr-3" />
     </nav>
   );
 }

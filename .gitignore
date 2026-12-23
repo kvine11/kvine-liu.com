@@ -10,3 +10,5 @@ photos/
 docs/moodboard/
 # Other people's artwork, for reference only
 docs/portfolio inspo/
+# Paid model kits and their sellers' permission files: local only, like photos/
+kits/

@@ -17,6 +17,7 @@ import Card from "./Card";
 import Crest from "../components/Crest";
 import Icon from "../components/Icon";
 import ScoutMark from "../components/ScoutMark";
+import MusicToggle from "../components/MusicToggle";
 import { KEYCAP } from "../lib/styles";
 import Ink from "./Ink";
 
@@ -220,6 +221,7 @@ export default function World({ target, reducedMotion, onFail, onList, onReady, 
       >
         <ScoutMark />
       </button>
+      <MusicToggle className="glass absolute top-4 left-18 z-10" />
       <Places world={world} here={here} open={placesOpen} onOpen={setPlacesOpen} onPick={travelTo} />
 
       <div className="absolute inset-x-3 bottom-3 z-10 flex items-center justify-center md:bottom-4">
@@ -260,7 +262,7 @@ function Places({ world, here, open, onOpen, onPick }) {
   ];
   return (
     <div
-      className="absolute top-4 right-4 z-10 md:right-auto md:left-17"
+      className="absolute top-4 right-4 z-10 md:right-auto md:left-32"
       onPointerEnter={(e) => {
         if (e.pointerType !== "mouse") return;
         setByMouse(true);
