@@ -202,6 +202,17 @@ export function Land() {
               c = k * mix(vec3(0.6, 0.52, 0.44), vec3(0.86, 0.75, 0.6), smoothstep(0.4, 0.62, mid)) * 0.95;
               c = mix(c, vec3(0.17, 0.24, 0.08), smoothstep(0.62, 0.7, dab * 0.6 + big * 0.4) * 0.6);
             }
+            // Rain: rings spreading in the wet ground near the camera.
+            if (uWet > 0.01) {
+              vec2 cellP = at / 1.6;
+              vec2 id = floor(cellP);
+              float h1 = fract(sin(dot(id, vec2(27.1, 61.7))) * 43758.5);
+              float ph = fract(uTime * 0.9 + h1);
+              float d = length(fract(cellP) - 0.5 - (vec2(h1, fract(h1 * 7.3)) - 0.5) * 0.5);
+              float ring = (1.0 - smoothstep(0.0, 0.035, abs(d - ph * 0.4))) * (1.0 - ph);
+              float near = 1.0 - smoothstep(25.0, 70.0, distance(cameraPosition, vPaint));
+              c = mix(c, c * 1.4 + 0.05, ring * near * uWet * 0.6);
+            }
             diffuseColor.rgb = c;`,
         },
       }),

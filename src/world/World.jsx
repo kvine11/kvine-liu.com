@@ -8,6 +8,7 @@ import { hopPosition, padOf, planTravel, stepStop } from "./travel";
 import { PALETTE } from "./palette";
 import { Board, Houses, Keep, Land, Landmark, Titans, Trees, Walls } from "./Scene";
 import { SkyAndLight } from "./Sky";
+import { Rain, Weather } from "./Rain";
 import Life from "./Life";
 import { clock, tick } from "./paint";
 import Character from "./Character";
@@ -194,6 +195,8 @@ export default function World({ target, reducedMotion, onFail, onList, onReady, 
           <Trees trees={world.filler} woods={world.woods} />
           <Keep />
           <Life world={world} light={touch} />
+          <Weather card={card} still={reducedMotion} />
+          <Rain quality={touch ? 1 : 0} />
           <Titans titans={world.titans} />
           <Board board={world.board} />
           {world.landmarks.map((l, i) => (

@@ -4,6 +4,7 @@
 import { useState } from "react";
 import * as THREE from "three";
 import { tileNoise } from "./textures";
+import { wet } from "./weather";
 
 // `clock` drives every ambient motion (World holds it still for reduced
 // motion). `mood` warms windows, smoke and petals: 0 is noon, 1 is sunset.
@@ -98,8 +99,8 @@ const COLOR = {
 export function toon({ motion, look, mottle = 0, extra, ink = false, ...params } = {}) {
   const m = new THREE.MeshToonMaterial({ gradientMap: ink ? CEL : WASH, ...params });
   m.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { uTime: clock, uMood: mood, uNoise: noiseMap }, extra?.uniforms);
-    const head = `uniform float uTime, uMood; uniform sampler2D uNoise; varying vec3 vPaint; varying float vRoot;
+    Object.assign(shader.uniforms, { uTime: clock, uMood: mood, uWet: wet, uNoise: noiseMap }, extra?.uniforms);
+    const head = `uniform float uTime, uMood, uWet; uniform sampler2D uNoise; varying vec3 vPaint; varying float vRoot;
       ${look === "glass" ? "varying vec2 vPane;" : ""}\n`;
     let v = head + shader.vertexShader;
     if (motion === "spin") {
@@ -130,9 +131,17 @@ export function toon({ motion, look, mottle = 0, extra, ink = false, ...params }
           `#include <color_fragment>
           ${mottle ? `{ float brush = texture2D(uNoise, vPaint.xz * 0.11 + vPaint.y * vec2(0.13, 0.07)).r;
             diffuseColor.rgb *= 1.0 + (brush - 0.5) * ${mottle.toFixed(2)}; }` : ""}
-          ${extra?.color ?? ""}`
+          ${extra?.color ?? ""}
+          // Rain: everything darkens a little and cools.
+          diffuseColor.rgb *= mix(vec3(1.0), vec3(0.8, 0.83, 0.88), uWet);`
         )
-        .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>\n${look ? COLOR[look] : ""}`)
+        .replace(
+          "#include <emissivemap_fragment>",
+          `#include <emissivemap_fragment>
+          ${look ? COLOR[look] : ""}
+          // A wet sheen at grazing angles.
+          totalEmissiveRadiance += uWet * 0.07 * vec3(0.8, 0.85, 0.92) * pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 3.0);`
+        )
         .replace(
           "#include <lights_fragment_end>",
           `#include <lights_fragment_end>

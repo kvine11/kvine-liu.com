@@ -1,12 +1,13 @@
 // Everything overhead, held at a hazy late afternoon: a cream-to-slate dome,
 // heavy cumulus that billow as they cross, birds, and one low warm light.
-import { useMemo } from "react";
-import { useLoader } from "@react-three/fiber";
+import { useMemo, useRef } from "react";
+import { useFrame, useLoader } from "@react-three/fiber";
 import * as THREE from "three";
 import cloudsUrl from "./models/clouds.webp?url";
 import { mulberry32 } from "./layout";
 import { clock, mood, useShader } from "./paint";
 import { tileNoise } from "./textures";
+import { wet } from "./weather";
 
 const sunAt = (elevationDeg, scale = 1) => {
   const e = (elevationDeg * Math.PI) / 180;
@@ -20,15 +21,30 @@ const LIGHT = sunAt(35, 400);
 
 const HAZE = "#dcc9a6";
 
+// What rain does to the light: the sun dims, the sky light and the haze go grey.
+const DRY = { sun: 3.1, sky: new THREE.Color("#bfc2cb"), haze: new THREE.Color(HAZE) };
+const RAINY = { sun: 1.9, sky: new THREE.Color("#a9b2bf"), haze: new THREE.Color("#b9b7ae") };
+
 export function SkyAndLight() {
+  const sun = useRef(null);
+  const sky = useRef(null);
+  const fog = useRef(null);
+  useFrame(() => {
+    const w = wet.value;
+    if (sun.current) sun.current.intensity = DRY.sun + (RAINY.sun - DRY.sun) * w;
+    sky.current?.color.lerpColors(DRY.sky, RAINY.sky, w);
+    fog.current?.color.lerpColors(DRY.haze, RAINY.haze, w);
+  });
   return (
     <>
       <Dome />
       <Clouds />
+      <Clouds low />
       <Birds />
-      <fogExp2 attach="fog" args={[HAZE, 0.00155]} />
-      <hemisphereLight args={["#bfc2cb", "#97836a", 1.95]} />
+      <fogExp2 ref={fog} attach="fog" args={[HAZE, 0.00155]} />
+      <hemisphereLight ref={sky} args={["#bfc2cb", "#97836a", 1.95]} />
       <directionalLight
+        ref={sun}
         color="#ffdca8"
         position={LIGHT}
         intensity={3.1}
@@ -54,6 +70,7 @@ function Dome() {
     depthWrite: false,
     uniforms: {
       uTime: clock,
+      uWet: wet,
       uNoise: { value: tileNoise() },
       zenith: color("#5f8291"),
       mid: color("#a9b8ae"),
@@ -63,7 +80,7 @@ function Dome() {
     },
     vertexShader: `varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: `
-      uniform float uTime; uniform sampler2D uNoise;
+      uniform float uTime, uWet; uniform sampler2D uNoise;
       uniform vec3 zenith, mid, low, below, sunDir; varying vec3 vDir;
       void main(){
         vec3 dir = normalize(vDir);
@@ -75,7 +92,9 @@ function Dome() {
         c = mix(c, zenith, smoothstep(0.22, 0.85, h));
         // A thin, broken veil of high cloud.
         c = mix(c, vec3(0.93, 0.87, 0.74), smoothstep(0.06, 0.3, wash) * smoothstep(0.1, 0.35, h) * 0.45);
-        c += vec3(1.0, 0.8, 0.48) * (smoothstep(0.9986, 0.9992, s) * 0.8 + pow(s, 40.0) * 0.35 + pow(s, 5.0) * 0.16);
+        c += vec3(1.0, 0.8, 0.48) * (smoothstep(0.9986, 0.9992, s) * 0.8 + pow(s, 40.0) * 0.35 + pow(s, 5.0) * 0.16) * (1.0 - 0.85 * uWet);
+        // Rain: an overcast of grey-blue, lighter toward the horizon.
+        c = mix(c, mix(vec3(0.66, 0.67, 0.66), vec3(0.42, 0.47, 0.53), smoothstep(0.0, 0.7, h)), uWet * 0.8);
         c = mix(c, below, smoothstep(0.03, -0.05, dir.y));
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
@@ -92,27 +111,32 @@ function Dome() {
 // flat tones. They ring the world beyond the mountains, cross it at different
 // speeds, and their edges boil slowly.
 const CLOUDS = 46;
-function Clouds() {
+// The low layer: fewer, smaller, nearer clouds that cross the sky fast enough to see.
+const LOW_CLOUDS = 10;
+function Clouds({ low = false }) {
   const map = useLoader(THREE.TextureLoader, cloudsUrl);
+  const count = low ? LOW_CLOUDS : CLOUDS;
   const geometry = useMemo(() => {
-    const rand = mulberry32(15);
+    const rand = mulberry32(low ? 16 : 15);
     const orbit = [];
     const shape = [];
-    for (let i = 0; i < CLOUDS; i++) {
-      const high = i % 3 === 0;
-      const width = high ? 1000 + rand() * 900 : 700 + rand() * 1100;
-      const radius = 3000 + rand() * 1200;
-      orbit.push(((i + rand() * 0.8) / CLOUDS) * Math.PI * 2 * 3, radius, high ? 1100 + rand() * 1100 : 150 + rand() * 420, 0.0012 + rand() * 0.0022);
+    for (let i = 0; i < count; i++) {
+      const high = !low && i % 3 === 0;
+      const width = low ? 380 + rand() * 360 : high ? 1000 + rand() * 900 : 700 + rand() * 1100;
+      const radius = low ? 1500 + rand() * 900 : 3000 + rand() * 1200;
+      const height = low ? 260 + rand() * 240 : high ? 1100 + rand() * 1100 : 150 + rand() * 420;
+      const speed = low ? 0.008 + rand() * 0.006 : 0.0012 + rand() * 0.0022;
+      orbit.push(((i + rand() * 0.8) / count) * Math.PI * 2 * (low ? 1 : 3), radius, height, speed);
       shape.push(width, i % 6, rand() < 0.5 ? -1 : 1, rand());
     }
     const g = new THREE.InstancedBufferGeometry().copy(new THREE.PlaneGeometry(1, 0.5).translate(0, 0.25, 0));
-    g.instanceCount = CLOUDS;
+    g.instanceCount = count;
     g.setAttribute("orbit", new THREE.InstancedBufferAttribute(new Float32Array(orbit), 4));
     g.setAttribute("shape", new THREE.InstancedBufferAttribute(new Float32Array(shape), 4));
     return g;
   }, []);
   const uniforms = useMemo(
-    () => ({ uTime: clock, uNoise: { value: tileNoise() }, map: { value: map }, sunDir: { value: new THREE.Vector3(...SUN_SKY).normalize() } }),
+    () => ({ uTime: clock, uWet: wet, uNoise: { value: tileNoise() }, map: { value: map }, sunDir: { value: new THREE.Vector3(...SUN_SKY).normalize() } }),
     [map]
   );
   const material = useShader({
@@ -138,7 +162,7 @@ function Clouds() {
         gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: `
-        uniform float uTime; uniform sampler2D map, uNoise; uniform vec3 sunDir;
+        uniform float uTime, uWet; uniform sampler2D map, uNoise; uniform vec3 sunDir;
         varying vec2 vUv, vCell; varying float vSeed, vSide, vUp; varying vec3 vDir;
         vec4 cloud(vec2 uv){ return texture2D(map, (vCell + clamp(uv, 0.01, 0.99)) / vec2(2.0, 3.0)); }
         void main(){
@@ -159,7 +183,9 @@ function Clouds() {
           c += (1.0 - smoothstep(0.35, 0.95, t.a)) * pow(sun, 6.0) * vec3(1.0, 0.85, 0.6) * 0.5; // backlit rim
           vec3 haze = vec3(0.86, 0.72, 0.5);
           c = mix(haze, c, smoothstep(0.0, 0.3, vDir.y) * 0.9);
-          gl_FragColor = vec4(c, smoothstep(0.08, 0.55, t.a) * smoothstep(0.0, 0.1, vUp));
+          // Rain clouds: darker, greyer and denser.
+          c = mix(c, vec3(dot(c, vec3(0.33))) * vec3(0.7, 0.72, 0.78), uWet * 0.85);
+          gl_FragColor = vec4(c, min(1.0, smoothstep(0.08, 0.55, t.a) * (1.0 + 0.3 * uWet)) * smoothstep(0.0, 0.1, vUp));
         }`,
   });
   return <mesh geometry={geometry} frustumCulled={false} renderOrder={-1} material={material} />;
