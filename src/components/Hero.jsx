@@ -49,7 +49,7 @@ export default function Hero() {
       </div>
 
       <div className="dispatch route-in rounded-md bg-bg px-6 py-6 lg:mt-16">
-        <p className="m-0 font-display text-[28px] leading-none text-ink">Walls layout</p>
+        <p className="m-0 font-display text-[28px] leading-none text-ink">Walls Overview</p>
         <Roster />
       </div>
     </header>

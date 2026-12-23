@@ -75,7 +75,7 @@ export default function ListEntry({
               {tags.map((tag) => (
                 <li
                   key={tag}
-                  className="rounded-full border border-ink/15 bg-white/45 px-3 py-1 font-label text-sm leading-5 text-ink shadow-[inset_0_1px_0_rgb(255_255_255/0.7)]"
+                  className="rounded-full border border-divider bg-bg px-3 py-1 font-label text-sm leading-5 text-ink"
                 >
                   {tag}
                 </li>
@@ -113,7 +113,7 @@ export default function ListEntry({
 
       {/* Under both columns, so pictures and clips get the card's full width. */}
       {moments && moments.length > 0 && (
-        <div className="min-w-0 md:col-span-2">
+        <div className="min-w-0">
           {model ? (
             <div className="mt-6">
               <Showcase model={model} parts={moments} />

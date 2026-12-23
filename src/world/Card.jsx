@@ -23,13 +23,15 @@ export default function Card({ id, onClose }) {
     const dialog = ref.current;
     if (dialog.showModal && !dialog.open && !board) dialog.showModal();
     else dialog.setAttribute("open", "");
-    dialog.querySelector("[data-close]")?.focus();
+    // Focus the card, not its close button, so the ring shows only once Tab reaches it.
+    dialog.focus();
     return () => dialog.close?.();
   }, [board]);
 
   return createPortal(
     <dialog
       ref={ref}
+      tabIndex={-1}
       aria-label={label}
       onCancel={(event) => {
         event.preventDefault();
@@ -49,7 +51,7 @@ export default function Card({ id, onClose }) {
           event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
         if (!inside) onClose();
       }}
-      className={`${board ? "inset-x-3 bottom-20 w-auto" : "inset-x-0 bottom-0 w-full max-md:rounded-b-none!"} fixed top-auto z-30 m-0 max-h-[85vh] max-w-none overflow-y-auto glass glass-card px-6 pt-6 pb-6 text-ink backdrop:bg-ink/10 md:top-4 md:right-4 md:bottom-auto md:left-auto md:max-h-[calc(100dvh-112px)] md:w-[520px] md:max-w-[calc(100vw-32px)] md:px-8`}
+      className={`${board ? "inset-x-3 bottom-20 w-auto" : "inset-x-0 bottom-0 w-full max-md:rounded-b-none!"} fixed top-auto z-30 m-0 outline-none focus-visible:outline-none max-h-[85vh] max-w-none overflow-y-auto glass glass-card px-6 pt-6 pb-6 text-ink backdrop:bg-ink/10 md:top-4 md:right-4 md:bottom-auto md:left-auto md:max-h-[calc(100dvh-112px)] md:w-[520px] md:max-w-[calc(100vw-32px)] md:px-8`}
     >
       {/* Pinned to the corner while a long card scrolls. No height, so the card
           hugs its text; solid, since pictures pass under it. The offset counts
@@ -60,7 +62,7 @@ export default function Card({ id, onClose }) {
           data-close
           onClick={onClose}
           aria-label="Close"
-          className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-bg/85 text-lg text-nav hover:text-ink"
+          className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-lg text-nav transition-colors duration-150 ease-out hover:bg-bg/70 hover:text-ink"
         >
           <Icon name="close" />
         </button>
@@ -84,7 +86,7 @@ function BoardContent() {
       <h2 className="m-0 pr-10 font-display text-[44px] leading-none font-medium">{profile.name}</h2>
       <p className="mt-4 mb-0 text-[17px] leading-[1.6] text-nav">{profile.bio}</p>
       {profile.now.length > 0 && (
-        <p className="mt-6 mb-0 flex flex-wrap gap-x-3 font-label text-sm text-label">
+        <p className="mt-6 mb-0 flex flex-wrap gap-x-4 font-label text-sm text-label">
           <span>Now</span>
           <span className="text-ink">{profile.now.join(" · ")}</span>
         </p>
