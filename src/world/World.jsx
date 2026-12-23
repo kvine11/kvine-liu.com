@@ -22,6 +22,7 @@ import MusicToggle from "../components/MusicToggle";
 import { KEYCAP } from "../lib/styles";
 import Ink from "./Ink";
 
+
 const LOOK = 0.004;
 const CAMERA_BACK = 7;
 const CAMERA_UP = 2.2;
@@ -40,6 +41,8 @@ export default function World({ target, reducedMotion, onFail, onList, onReady, 
   const [card, setCard] = useState(null);
   const [here, setHere] = useState(null); // where you are, or where you're headed
   const [ring, setRing] = useState("field");
+  // Quality steps down (0 to 3) when frames run slow; touch starts one down.
+  const [quality] = useState(touch ? 1 : 0);
   const [placesOpen, setPlacesOpen] = useState(false);
   const wrapper = useRef(null);
   const canvasEl = useRef(null);
@@ -196,7 +199,7 @@ export default function World({ target, reducedMotion, onFail, onList, onReady, 
           <Keep />
           <Life world={world} light={touch} />
           <Weather card={card} still={reducedMotion} />
-          <Rain quality={touch ? 1 : 0} />
+          <Rain quality={quality} />
           <Titans titans={world.titans} />
           <Board board={world.board} />
           {world.landmarks.map((l, i) => (
@@ -204,7 +207,7 @@ export default function World({ target, reducedMotion, onFail, onList, onReady, 
           ))}
           <Rig world={world} sim={sim} still={reducedMotion} onReady={onReady} onFail={onFail} onArrive={arrive} onRing={setRing} />
           <Markers markers={markers} ring={ring} sim={sim} onPick={travelTo} />
-          <Ink light={touch} />
+          <Ink light={touch} quality={quality} />
         </Canvas>
         {/* A soft vignette, like a painted frame's falloff. */}
         <div

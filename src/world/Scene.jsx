@@ -9,6 +9,7 @@ import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js
 import { FLAG_INSET, KEEP, polar, wallTowers } from "./layout";
 import { useTown } from "./models";
 import { toon } from "./paint";
+import { glow } from "./glow";
 import { PALETTE } from "./palette";
 import { THEMES } from "./themes";
 import { cobbles, fbm, lettering, repeated, stone, stoneNormal, tiles, tilesNormal } from "./textures";
@@ -54,10 +55,11 @@ export function Instances({ model, count, place, tints = {}, materials = {}, cas
       place={place}
       tint={tints[slot]}
       cast={cast && slot !== "glass"}
+      glows={slot === "glass"}
     />
   ));
 }
-function Stamp({ geometry, material, count, place, tint, cast, receive = true }) {
+function Stamp({ geometry, material, count, place, tint, cast, receive = true, glows = false }) {
   const ref = useRef();
   useLayoutEffect(() => {
     const m = new THREE.Matrix4();
@@ -70,6 +72,7 @@ function Stamp({ geometry, material, count, place, tint, cast, receive = true })
     ref.current.instanceMatrix.needsUpdate = true;
     if (ref.current.instanceColor) ref.current.instanceColor.needsUpdate = true;
     ref.current.computeBoundingSphere();
+    if (glows) glow(ref.current);
   });
   return <instancedMesh ref={ref} args={[geometry, material, count]} castShadow={cast} receiveShadow={receive} />;
 }
@@ -118,6 +121,7 @@ function Culled({ near, far, count, place, tints }) {
       key={`${slot}-${state}`}
       ref={(mesh) => {
         if (mesh) meshes.current[i] = { mesh, state, slot };
+        if (mesh && slot === "glass") glow(mesh);
       }}
       args={[geometry, SLOTS[slot](), count]}
       frustumCulled={false}
@@ -129,7 +133,7 @@ function Culled({ near, far, count, place, tints }) {
 // A model placed once.
 function Model({ model, materials = {} }) {
   return Object.entries(model).map(([slot, geometry]) => (
-    <mesh key={slot} geometry={geometry} material={materials[slot] ?? SLOTS[slot]()} castShadow={slot !== "glass"} receiveShadow />
+    <mesh key={slot} ref={slot === "glass" ? glow : undefined} geometry={geometry} material={materials[slot] ?? SLOTS[slot]()} castShadow={slot !== "glass"} receiveShadow />
   ));
 }
 
