@@ -23,7 +23,7 @@ class WorldBoundary extends Component {
 
 export default function WorldGate({ target, reducedMotion, onFail, onList }) {
   const [ready, setReady] = useState(false);
-  const [card, setCard] = useState(null);
+  const [here, setHere] = useState(null);
   const skipRef = useRef(null);
 
   // Entering the world puts focus on the way back out.
@@ -40,7 +40,7 @@ export default function WorldGate({ target, reducedMotion, onFail, onList }) {
       <button
         ref={skipRef}
         type="button"
-        onClick={() => onList(card === "board" ? null : card)} // the board has no list entry
+        onClick={() => onList(here === "board" ? null : here)} // the board has no list entry
         // Sits in the gap World leaves in the middle of its bottom bar, but lives
         // here so it works before the world has loaded.
         // The bar behind it is glass, so it only needs its own while alone.
@@ -57,7 +57,7 @@ export default function WorldGate({ target, reducedMotion, onFail, onList }) {
             onFail={onFail}
             onList={onList}
             onReady={() => setReady(true)}
-            onCardChange={setCard}
+            onHere={setHere}
           />
         </Suspense>
       </WorldBoundary>

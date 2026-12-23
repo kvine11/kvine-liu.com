@@ -38,5 +38,9 @@
   "job-agent/score": {
     "width": 1600,
     "height": 1001
+  },
+  "job-agent/tailored": {
+    "width": 1920,
+    "height": 1200
   }
 }

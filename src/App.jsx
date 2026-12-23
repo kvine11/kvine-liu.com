@@ -3,7 +3,6 @@ import Ground from "./components/Ground";
 import NavBar from "./components/NavBar";
 import Hero from "./components/Hero";
 import Descent from "./components/Descent";
-import Contact from "./components/Contact";
 import WorldGate from "./components/WorldGate";
 import { bands } from "./data/site";
 import { slugify } from "./lib/slug";
@@ -42,7 +41,7 @@ export default function App() {
     const { id, focus } = landing.current;
     landing.current = null;
     const el = (id && document.getElementById(id)) || document.querySelector("h1");
-    el?.scrollIntoView?.();
+    el?.scrollIntoView?.({ behavior: "instant" });
     if (focus) el?.focus({ preventScroll: true });
   }, [view]);
 
@@ -87,7 +86,6 @@ export default function App() {
             <Hero />
             <Descent />
           </main>
-          <Contact />
         </Ground>
       </div>
     </>

@@ -6,13 +6,18 @@
 // its building.
 //
 // A panel is `at` (the board's centre, on its face), `size` in metres, and
-// `lines`: the first is the title; "[x] " and "[ ] " draw checkboxes.
+// `lines`: the first is the title; "[x] " and "[ ] " draw checkboxes,
+// and "[-] " carries a checkbox line on.
 import { bands } from "../data/site";
 
-// The boards are the only place an entry's skills (its tags) are shown.
+// The boards are the only place an entry's skills (its tags) are shown. On a
+// checklist a long one takes two lines, since the longest sets the size of all.
 const skills = (title, mark = "") => [
   "Skills",
-  ...bands.flatMap((band) => band.entries).find((entry) => entry.title === title).tags.map((tag) => mark + tag),
+  ...bands
+    .flatMap((band) => band.entries)
+    .find((entry) => entry.title === title)
+    .tags.flatMap((tag) => (mark && tag.length > 20 ? (mark + tag).replace(/ (?=\S+$)/, "\n[-] ").split("\n") : mark + tag)),
 ];
 const PAPER = { bg: "#e9d8b4", ink: "#3a2f29" };
 const SLATE = { bg: "#3b3d3a", ink: "#f0dfb4" };
@@ -77,8 +82,8 @@ export const THEMES = {
   "ucla-devx": {
     color: "#3f647e",
     panels: [
-      { at: [-3.55, 4, -4.28], size: [3.3, 0.7], lines: ["DevX"], bg: "#3f647e", ink: "#f0e8d2" },
-      { at: [-3.55, 2.45, -4.28], size: [3.3, 2.4], lines: skills("UCLA DevX", "[x] "), bg: "#f0e2c0", ink: "#2f4a5e" },
+      { at: [-3.4, 4.2, -4.28], size: [3.7, 0.7], lines: ["DevX"], bg: "#3f647e", ink: "#f0e8d2" },
+      { at: [-3.4, 2.5, -4.28], size: [3.7, 2.6], lines: skills("UCLA DevX", "[x] "), bg: "#fff3d6", ink: "#1b2630" },
     ],
   },
 };

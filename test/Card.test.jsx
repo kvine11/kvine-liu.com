@@ -30,6 +30,18 @@ describe("Card", () => {
     fireEvent.keyDown(screen.getByRole("dialog", { hidden: true }), { key: "Escape" });
     expect(onClose).toHaveBeenCalledTimes(2);
   });
+
+  it("closes on a tap outside the card, not on one inside", () => {
+    const onClose = vi.fn();
+    render(<Card id={slugify(entry.title)} onClose={onClose} />);
+    const dialog = screen.getByRole("dialog", { hidden: true });
+    dialog.getBoundingClientRect = () => ({ left: 0, right: 400, top: 100, bottom: 800 });
+    fireEvent.click(dialog, { clientX: 50, clientY: 300 });
+    fireEvent.click(screen.getByRole("heading", { level: 3, hidden: true }), { clientX: 50, clientY: 20 });
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(dialog, { clientX: 50, clientY: 20 });
+    expect(onClose).toHaveBeenCalledOnce();
+  });
 });
 
 // The world opens with the board card, so it must not lock the page behind it.

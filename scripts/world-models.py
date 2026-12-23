@@ -1206,10 +1206,10 @@ def kit_bruinplan():
         rod(m, (x, 0, -5.5), (x, 6.0, -5.5), 0.1, TIMBER)
     # The lens on its swinging arm.
     m.prism(3.5, 0, -4.9, 0.7, 0.55, 0.3, IRON, 12)
-    rod(m, (3.5, 0.2, -4.9), (3.5, 4.3, -4.9), 0.11, BRASS_DARK)
-    rod(m, (3.5, 4.3, -4.9), (1.9, 3.6, -4.3), 0.08, BRASS_DARK)
-    ringed(m, (1.0, 3.2, -4.25), 0.95, 0.16, BRASS)
-    ball(m, (3.5, 4.35, -4.9), 0.2, BRASS, 8)
+    rod(m, (3.5, 0.2, -4.9), (3.5, 5.0, -4.9), 0.11, BRASS_DARK)
+    rod(m, (3.5, 5.0, -4.9), (2.5, 4.75, -4.3), 0.08, BRASS_DARK)
+    ringed(m, (1.6, 4.6, -4.25), 0.95, 0.16, BRASS)  # clear of the lettering
+    ball(m, (3.5, 5.05, -4.9), 0.2, BRASS, 8)
     # A carved bear, sitting with a book.
     bx, bz = 3.7, -3.9
     fur = "#7a5a41"
@@ -1410,7 +1410,7 @@ def kit_devx():
     ringed(m, (4.2, 1.72, -4.3), 0.34, 0.16, BRASS, n=14)
     crate(m, 2.9, 0, -3.5, 0.75)
     crate(m, 3.75, 0, -3.5, 0.6)
-    framed(m, -3.55, 2.8, -4.3, 3.3, 3.1, "#3f647e")
+    framed(m, -3.4, 2.85, -4.3, 3.7, 3.4, "#3f647e")
     return m
 
 

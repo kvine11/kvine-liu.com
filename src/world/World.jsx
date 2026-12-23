@@ -31,7 +31,7 @@ const aimOf = (yaw, pitch) => [
 
 // Movement is guided only (no free running): pick a place in the sidebar,
 // click a sign, or step through with Previous / Next.
-export default function World({ target, reducedMotion, onFail, onList, onReady, onCardChange }) {
+export default function World({ target, reducedMotion, onFail, onList, onReady, onHere }) {
   const world = useMemo(() => layoutWorld(bands), []);
   const touch = useMemo(() => window.matchMedia?.("(pointer: coarse)").matches ?? false, []);
   const [card, setCard] = useState(null);
@@ -56,19 +56,17 @@ export default function World({ target, reducedMotion, onFail, onList, onReady, 
     (id) => {
       sim.current.card = id;
       setCard(id);
-      onCardChange?.(id);
     },
-    [onCardChange]
+    []
   );
 
   const closeCard = useCallback(
     (refocus = true) => {
       sim.current.card = null;
       setCard(null);
-      onCardChange?.(null);
       if (refocus) wrapper.current?.focus();
     },
-    [onCardChange]
+    []
   );
 
   const arrive = useCallback(
@@ -102,6 +100,9 @@ export default function World({ target, reducedMotion, onFail, onList, onReady, 
     [world, reducedMotion, arrive, openCard, closeCard]
   );
 
+  // "Skip to list" opens the list here, whether or not the card is still open.
+  useEffect(() => onHere?.(here), [here, onHere]);
+
   // You start at the notice board with About Kevin open; a ?world#slug deep
   // link opens straight at that landmark instead.
   useEffect(() => {
@@ -127,7 +128,7 @@ export default function World({ target, reducedMotion, onFail, onList, onReady, 
       if (e.metaKey || e.ctrlKey || e.altKey) return; // leave browser shortcuts alone
       const s = sim.current;
       if (e.code === "Escape" && s.card) return closeCard();
-      if (e.code === "KeyL") return onList(s.card && s.card !== "board" ? s.card : null);
+      if (e.code === "KeyL") return onList(s.here === "board" ? null : s.here);
       if (e.code === "ArrowRight" || e.code === "KeyN") travelTo(stepStop(s.here, world, 1));
       if (e.code === "ArrowLeft" || e.code === "KeyP") travelTo(stepStop(s.here, world, -1));
     };

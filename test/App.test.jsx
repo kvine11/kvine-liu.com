@@ -7,12 +7,12 @@ import { slugify } from "../src/lib/slug";
 // The real world chunk needs WebGL; a stand-in exposes the callbacks the
 // gate wires up, so the tests can drive ready and failure.
 vi.mock("../src/world/World", () => ({
-  default: ({ onReady, onFail, onCardChange }) => (
+  default: ({ onReady, onFail, onHere }) => (
     <div data-testid="world">
       <button onClick={onReady}>world ready</button>
       <button onClick={onFail}>world fails</button>
-      <button onClick={() => onCardChange("bruinplan")}>open card</button>
-      <button onClick={() => onCardChange("board")}>open board</button>
+      <button onClick={() => onHere("bruinplan")}>go to BruinPlan</button>
+      <button onClick={() => onHere("board")}>go to the board</button>
     </div>
   ),
 }));
@@ -41,9 +41,9 @@ describe("App, list view", () => {
         screen.getByRole("heading", { level: 3, name: new RegExp(entry.title) })
       ).toBeInTheDocument();
       for (const moment of entry.moments ?? []) {
-        expect(
-          screen.getByRole("heading", { level: 4, name: moment.title })
-        ).toBeInTheDocument();
+        // A mini model's parts are tabs, and every part's text is in the page.
+        if (entry.model) expect(screen.getByText(moment.caption)).toBeInTheDocument();
+        else expect(screen.getByRole("heading", { level: 4, name: moment.title })).toBeInTheDocument();
       }
     }
   });
@@ -106,17 +106,17 @@ describe("App, world view", () => {
     expect(screen.getByRole("heading", { level: 1 })).toHaveFocus();
   });
 
-  it("carries an open card's slug to the list", async () => {
+  it("opens the list at the landmark the scout stands on", async () => {
     render(<App />);
-    fireEvent.click(await screen.findByText("open card"));
+    fireEvent.click(await screen.findByText("go to BruinPlan"));
     fireEvent.click(screen.getByRole("button", { name: "Skip to list" }));
     expect(window.location.hash).toBe("#bruinplan");
     expect(document.getElementById("bruinplan")).toHaveFocus();
   });
 
-  it("leaves the address clean when About Kevin is open", async () => {
+  it("leaves the address clean from the board", async () => {
     render(<App />);
-    fireEvent.click(await screen.findByText("open board"));
+    fireEvent.click(await screen.findByText("go to the board"));
     fireEvent.click(screen.getByRole("button", { name: "Skip to list" }));
     expect(window.location.search).toBe("?list");
     expect(window.location.hash).toBe("");

@@ -1,6 +1,7 @@
 import { memo, useCallback, useRef } from "react";
 import { WALL } from "../world/layout.js";
 import { STOPS, world } from "../lib/route";
+import { bands } from "../data/site";
 import { useCamera } from "../lib/useCamera";
 import { INK, Landmark } from "./Landmarks";
 
@@ -58,6 +59,55 @@ const FIELDS = (() => {
 
 // The gate of every ring faces the start, along +x, where the road comes in.
 const SUN = "translate(4 6)";
+
+// An arc of radius r centred on angle t (radians, clockwise from east), `half`
+// radians each side. Below the middle it runs the other way, so text along it
+// stays upright.
+function arc(r, t, half) {
+  const p = (a) => `${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a)).toFixed(2)}`;
+  return Math.sin(t) > 0.05
+    ? `M${p(t + half)}A${r} ${r} 0 0 0 ${p(t - half)}`
+    : `M${p(t - half)}A${r} ${r} 0 0 1 ${p(t + half)}`;
+}
+
+/**
+ * A wall's name on parchment banners hung along it, a few to a ring, so it
+ * reads wherever the camera crosses that wall. None on the gate (east).
+ */
+function Banners({ r, name, id }) {
+  const size = 11;
+  const n = r > 200 ? 6 : r > 100 ? 4 : 3;
+  // Half the banner's length, in radians: the name's width plus a margin.
+  const half = (name.length * size * 0.24 + 10) / r;
+  return (
+    <g data-inscription={name}>
+      {Array.from({ length: n }, (_, k) => {
+        const t = ((k + 0.5) / n) * Math.PI * 2;
+        const d = arc(r, t, half);
+        return (
+          <g key={k}>
+            <path d={d} transform="translate(2.5 3.5)" fill="none" stroke={C.shadow} strokeWidth="19" />
+            <path d={d} fill="none" stroke={INK} strokeWidth="19.5" />
+            <path d={d} fill="none" stroke="#f3e6c8" strokeWidth="16.5" />
+            <path id={`${id}-${k}`} d={d} fill="none" />
+            <text
+              fontFamily='"Instrument Serif", Georgia, serif'
+              fontSize={size}
+              letterSpacing="0.4"
+              dominantBaseline="central"
+              textAnchor="middle"
+              fill={INK}
+            >
+              <textPath href={`#${id}-${k}`} startOffset="50%">
+                {name}
+              </textPath>
+            </text>
+          </g>
+        );
+      })}
+    </g>
+  );
+}
 
 /** A wall seen from above: a massive band of dressed stone, its parapet teeth on the outside, its inner face in shadow. */
 function Wall({ r }) {
@@ -161,6 +211,8 @@ const Painting = memo(function Painting() {
           <path d="M-11 -11h22M-11 11h22" stroke={INK} strokeOpacity="0.5" strokeWidth="0.7" />
         </g>
       ))}
+      {/* Each wall carries the name of the section it opens onto, on banners hung over its towers. */}
+      {WALL.radii.map((r, i) => bands[i] && <Banners key={r} r={r} name={bands[i].name} id={`wall-name-${i}`} />)}
       {/* The keep at the centre. */}
       <g>
         <rect x="-11" y="-9" width="24" height="24" fill={C.shadow} />

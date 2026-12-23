@@ -217,7 +217,7 @@ export function lettering({ size: [w, h], lines, bg, ink, font }) {
     const unit = (H * 0.86) / rows.reduce((a, b) => a + b);
     let y = H * 0.07;
     const parts = lines.map((line) => {
-      const box = /^\[(x| )\] /.exec(line);
+      const box = /^\[(x| |-)\] /.exec(line);
       return { box, text: box ? line.slice(4) : line };
     });
     const setFont = (i, px) => (g.font = font ? `500 ${px}px ${font}` : i ? `500 ${px}px ${SANS}` : `400 ${px}px ${SERIF}`);
@@ -240,7 +240,7 @@ export function lettering({ size: [w, h], lines, bg, ink, font }) {
       const mid = y + (unit * rows[i]) / 2;
       const left = W * 0.08;
       g.fillText(text, box ? left + px * 1.1 : W / 2, mid);
-      if (box) {
+      if (box && box[1] !== "-") {
         const s = px * 0.62;
         g.lineWidth = Math.max(1.5, px * 0.08);
         g.strokeRect(left, mid - s / 2, s, s);

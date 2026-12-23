@@ -28,6 +28,10 @@ export const profile = {
 // turns the original into /assets/orgs/<key>-800.webp and -1600.webp and
 // records its size. It can have its own `caption`, and with `clip: true` it's
 // the poster of a silent recording at /assets/orgs/<key>.mp4.
+//
+// `model` ("graph" or "board") shows an entry's four moments as a mini model
+// of the project instead (Showcase): the first is its overview, so the entry
+// has no `description`.
 export const bands = [
   {
     id: "experience",
@@ -81,25 +85,24 @@ export const bands = [
         title: "BruinPlan",
         year: "2026 — Present",
         meta: "UCLA DevX · Lead Developer",
-        description:
-          "A UCLA degree audit (DARS) tells you which requirements you have left. It doesn't tell you when you could take them. BruinPlan reads the audit, shows what's still open, and lets a student plan it out quarter by quarter.\n\nI lead the team of 7 building it. It covers 150 majors and more than 4,000 courses.",
         tags: ["Python", "Django", "Supabase"],
+        model: "graph",
         // The real app, running on an invented student's data.
         moments: [
           {
-            title: "Reading the audit",
+            title: "Project overview",
             caption:
-              "Everything starts from the audit PDF. The app pulls out the courses already taken, the requirements still open, GPA, units and major, so nobody has to type in their history.\n\nI built the part that replaces an old audit with a newer one. If something in the new file can't be read, like the GPA, the last good value stays instead of being wiped.",
+              "A UCLA degree audit (DARS) tells you which requirements you have left. BruinPlan helps transform your DARS into a readable 4-year plan and lets students plan it out quarter by quarter.",
             photos: [
               {
                 src: "bruinplan/reupload",
                 alt: "BruinPlan's upload dialog on the profile page, with a degree audit PDF selected",
-                caption: "Uploading a newer audit (sample data)",
+                caption: "Uploading an audit (sample data)",
               },
             ],
           },
           {
-            title: "Seeing what's left",
+            title: "Graph view",
             caption:
               "We draw a major's requirements as a graph, in prerequisite order. Each course is done, in progress, open to take, or blocked. Picking one lights up everything that has to come before it.",
             photos: [
@@ -112,9 +115,9 @@ export const bands = [
             ],
           },
           {
-            title: "Planning the quarters",
+            title: "Course planning",
             caption:
-              "Courses drag into a grid of years and quarters, and the unit totals keep up. If a course lands before its prerequisite, the app names the one that's missing. The student can still place it anyway.",
+              "Courses drag into a grid of years and quarters, and the unit totals keep up. If a course lands before its prerequisite, the app names the one that's missing.",
             photos: [
               {
                 src: "bruinplan/plan",
@@ -127,7 +130,7 @@ export const bands = [
           {
             title: "Sharing a plan",
             caption:
-              "I built publishing. A published plan gets a public page that anyone can open, and students who log in can star it or copy it into their own plans.\n\nThe page shows a saved copy, so the author can keep editing without changing what others see. Once the two differ, the editor says the published version is out of date.",
+              "A published plan gets a public page that anyone can open, and students who log in can star it or copy it into their own plans. The page shows a saved copy, so the author can keep editing without changing what others see. Once the two differ, the editor says the published version is out of date.",
             photos: [
               {
                 src: "bruinplan/share",
@@ -142,15 +145,26 @@ export const bands = [
       {
         title: "Job Agent",
         year: "2026 — Present",
-        description:
-          "Most of an internship search is reading postings that turn out not to fit. Job Agent does that reading for me. It runs on my Mac every day at 11: it finds new postings, scores each one against my resume, and drafts materials for the best matches.\n\nWhat happens after that is up to me, and I'm the one who applies.",
         tags: ["Python", "Chrome MCP", "Grounded Generation"],
+        model: "board",
         // The real dashboard and ranker, running on invented postings.
         moments: [
           {
-            title: "The daily run",
+            title: "Project overview",
             caption:
-              "It starts from internship lists on GitHub, then goes to each company's own hiring system for the full description. It has a reader for five of them: Greenhouse, Lever, Ashby, Workday and SmartRecruiters.\n\nPostings that need three or more years of experience are dropped, and ones that vanish from the lists are marked closed.",
+              "An automated web scraper that finds new job postings via community GitHub repositories, LinkedIn, Handshake, Jobright and YC batches. Job Agent then scores these postings, generates tailored resumes, and fills out applications for me to submit.",
+            photos: [
+              {
+                src: "job-agent/tailored",
+                alt: "A posting on Job Agent's board, scored 80, with links to its tailored resume bullets and cover letter",
+                caption: "A scored posting with its tailored materials (sample postings)",
+              },
+            ],
+          },
+          {
+            title: "Daily run",
+            caption:
+              "It reads full job descriptions from five hiring systems: Greenhouse, Lever, Ashby, Workday and SmartRecruiters. Postings that need three or more years of experience are dropped, and ones that vanish from the lists are marked closed.",
             photos: [
               {
                 src: "job-agent/board",
@@ -160,9 +174,9 @@ export const bands = [
             ],
           },
           {
-            title: "Scoring in two passes",
+            title: "Scoring",
             caption:
-              "A script scores every posting from 0 to 100 on role, skills, location and whether my graduation year is eligible. It only matches patterns, so Claude then reads the top 20 and scores them again, and that score wins.\n\nEvery card keeps its reason, including the skills I'm missing.",
+              "A script scores every posting from 0 to 100 on role, skills, location and whether my graduation year is eligible. Every card keeps its reason, including the skills I'm missing.",
             photos: [
               {
                 src: "job-agent/score",
@@ -173,14 +187,9 @@ export const bands = [
             ],
           },
           {
-            title: "Drafting the materials",
+            title: "Moving postings",
             caption:
-              "For the ten best matches, Claude drafts three resume bullets and a cover letter, and it's told to use only facts from my resume. The script that saves them turns down any letter of 200 words or more, and never overwrites an earlier draft.",
-          },
-          {
-            title: "What it can't do",
-            caption:
-              "Nobody is watching the daily run, so Claude's limits are set outside the prompt: a short list of allowed commands, no browser and no web access. Job posts are text from strangers, so it's also told to treat them as data and ignore any instructions inside.\n\nIt never submits an application. A card I move by hand stays where I put it, and the board syncs with my Notion tracker.",
+              "Job Agent never submits applications itself. A card I move by hand stays where I put it, and the board syncs with my Notion tracker.",
             photos: [
               {
                 src: "job-agent/move",
@@ -211,14 +220,14 @@ export const bands = [
       {
         title: "Undergraduate Business Society",
         meta: "Technology Committee",
-        description: "Student-run business organization at UCLA",
+        description: "UCLA's largest student-run business organization",
         tags: ["Claude Code", "Internal Improvements"],
         href: "https://uclaubs.com/",
       },
       {
         title: "Delta Sigma Pi",
         meta: "Xi Omicron chapter",
-        description: "Co-ed business fraternity at UCLA",
+        description: "UCLA's premier co-ed business fraternity",
         href: "https://www.ucladsp.com/",
         moments: [
           {
@@ -253,7 +262,7 @@ export const bands = [
       {
         title: "Global Research & Consulting",
         description:
-          "ESG consulting club at UCLA, advising nonprofits, governments and socially conscious organizations",
+          "UCLA's premier ESG consulting organization",
         tags: ["Revenue Modeling", "Excel", "Market Research"],
         href: "https://www.grcucla.com/",
         moments: [
@@ -269,7 +278,7 @@ export const bands = [
       {
         title: "UCLA DevX",
         description:
-          "UCLA's product development organization, where I build BruinPlan",
+          "UCLA's premier product development club",
         tags: [
           "Website Development",
           "Version Control",

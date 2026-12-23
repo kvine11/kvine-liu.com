@@ -109,11 +109,144 @@
   backdrop-filter: blur(16px) saturate(1.7);
 }
 
-@media (prefers-reduced-transparency: reduce) {
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .glass,
   .glass-card {
     background: var(--color-bg);
     backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .glass {
+    box-shadow: inset 0 0 0 2px var(--color-ink);
+  }
+}
+
+/* ── Mini models (Showcase) ──────────────────────────────────────────────
+   Each part's drawing plays once when it's picked. The resting styles are the
+   end states, so with reduced motion nothing is missing. */
+@property --score {
+  syntax: "<integer>";
+  inherits: false;
+  initial-value: 0;
+}
+.edge-lit {
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 300ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.edge[data-lit] .edge-lit {
+  clip-path: inset(0);
+}
+.part-in {
+  animation: part-in 300ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes part-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+[aria-selected="true"] :is(.scene-rise, .scene-light, .scene-drop, .scene-copy, .scene-star) {
+  transform-box: fill-box;
+  animation: 400ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+[aria-selected="true"] .scene-rise {
+  animation-name: scene-rise;
+}
+@keyframes scene-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+[aria-selected="true"] .scene-light {
+  animation-name: scene-light;
+}
+@keyframes scene-light {
+  from {
+    fill: var(--color-bg);
+  }
+}
+[aria-selected="true"] .scene-drop {
+  animation-name: scene-drop;
+  animation-duration: 900ms;
+}
+@keyframes scene-drop {
+  0% {
+    opacity: 0;
+    transform: translate(-20px, -8px);
+  }
+  30%,
+  55% {
+    opacity: 1;
+    transform: translate(-20px, 0);
+  }
+}
+[aria-selected="true"] .scene-copy {
+  animation-name: scene-copy;
+}
+@keyframes scene-copy {
+  from {
+    transform: translateX(-22px);
+  }
+}
+[aria-selected="true"] .scene-star {
+  transform-origin: center;
+  animation-name: scene-star;
+}
+@keyframes scene-star {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+.board-card {
+  transition: transform 400ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.board-dropped {
+  animation: board-dropped 500ms ease-in 350ms both;
+}
+@keyframes board-dropped {
+  from {
+    opacity: 1;
+    transform: translate(6px, -6px);
+  }
+  to {
+    opacity: 0;
+    transform: translate(10px, 28px) rotate(8deg);
+  }
+}
+.board-fit {
+  animation: board-fit 400ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes board-fit {
+  from {
+    transform: scaleX(0);
+  }
+}
+.board-placed {
+  animation: board-placed 400ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@keyframes board-placed {
+  from {
+    transform: translateY(-8px) rotate(-3deg);
+  }
+}
+.board-score::after {
+  content: "New";
+}
+.board-score[data-scored] {
+  --score: 80;
+  counter-reset: score var(--score);
+  animation: board-score 600ms ease-out;
+}
+.board-score[data-scored]::after {
+  content: counter(score);
+}
+@keyframes board-score {
+  from {
+    --score: 0;
   }
 }
 

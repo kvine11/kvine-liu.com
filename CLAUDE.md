@@ -14,17 +14,18 @@ It's delivered in three phases (PRD §11). **P1 (content baseline) is built**: t
 
 - `index.html` — the Vite entry shell only: `<div id="root">`, the Google Fonts link (Instrument Serif, Inter), and the two favicon links. Don't add page markup here. The old inline theme script is gone with the switch.
 - `src/main.jsx` — mounts `<App />`.
-- `src/App.jsx` — page composition inside `Ground`: NavBar (a floating glass pill), `<main>` (Hero, Descent), Contact. The map fills the screen behind everything.
+- `src/App.jsx` — page composition inside `Ground`: NavBar (a floating glass pill), `<main>` (Hero, Descent). Contact is a glass card inside the hero. The map fills the screen behind everything.
 - `src/index.css` — Tailwind import, the `@theme` tokens, the `.inscription` text-shadow and the `.ground-grain` layer.
 - `src/components/`:
   - `Ground` — the stacking context: fixed `aria-hidden` layers at `z-0` (today only the grain), content at `z-10`. P2 adds the scene planes here; P3 adds the soldier.
-  - `TownMap` — the list's bird's-eye map (fixed, `aria-hidden`): the walled town from above, drawn from `layoutWorld` (fields, woods, houses, the three walls, an emblem per landmark from `Landmarks.jsx`). `useCamera` (`src/lib/`) flies over it with scroll, stop to stop (`STOPS` in `src/lib/route.js`: overview, each wall's arrival, each landmark, contact), and fades each stop's card in and out; with reduced motion it cuts between stops and every card stays shown.
-  - `Descent` — the list's expedition, outer wall to centre: per band an arrival stop (crest, `<h2>`, depth label), then one stop per entry, each a sticky parchment card beside the map. It renders `TownMap`. Design: `docs/designs/list-revamp.md`.
+  - `TownMap` — the list's bird's-eye map (fixed, `aria-hidden`): the walled town from above, drawn from `layoutWorld` (fields, woods, houses, the three walls, an emblem per landmark from `Landmarks.jsx`). `useCamera` (`src/lib/`) flies over it with scroll, stop to stop (`STOPS` in `src/lib/route.js`: overview, each landmark), and fades each stop's card in and out; with reduced motion it cuts between stops and every card stays shown.
+  - `Descent` — the list's expedition, outer wall to centre: one stop per entry, a glass card beside its landmark. A wall has no stop of its own: its name hangs on parchment banners along it on the map (`Banners` in `TownMap`), and its `<h2>` is screen-reader only. It renders `TownMap`. Design: `docs/designs/list-revamp.md`.
   - `ListEntry` — one entry in the list: a stamp column (number, year, meta) beside the title, description, visible skills, moments and links. The world's cards use `ProjectEntry`; the two copy the same link rules.
   - `Roster` — every entry on the first screen, one column per wall, each a link to its entry.
   - `ProjectEntry` — one entry: number, title + year, meta, description, tags, moments, links. Everything after the title is optional.
   - `Moments` — an entry's moments: an `<h4>` each, optional caption (which makes it a full-width section of the project's story), optional embedded slide deck, optional photos or clips. Both views render it.
-  - `NavBar`, `Hero`, `Contact`, `PlaceholderEntry`, `Eyebrow`, `FadingRule`, `Reveal`.
+  - `Showcase` — BruinPlan and Job Agent as mini models of themselves (`model: "graph"` or `"board"` in `site.js`): the entry's four moments are tabs in the drawing (linked course tiles, or board columns a posting slides across), and picking one plays its animation once and shows its text and media. The first moment is the overview, so there's no `description`. Both views render it in place of `Moments`.
+  - `NavBar`, `Hero`, `Contact`, `PlaceholderEntry`, `Eyebrow`, `FadingRule`.
 - `src/lib/styles.js` — the class strings several components share: `WIDE` (the list's parchment column), `UNDERLINE` (the link underline) and `KEYCAP`.
 - `src/data/site.js` — **all page copy and links.** Editing the site's content means editing this file, not the components.
 - `src/data/photos.json` — **generated** by `npm run photos`: each photo key's upright `{ width, height }`. Committed; never edit by hand.
@@ -74,11 +75,9 @@ In P1 it holds only the **grain**: one inline SVG `feTurbulence` tile, `multiply
 
 Anything painted here must be sized in px or viewport units (`lvh` from P2), never as a percentage of the document, whose length keeps changing.
 
-## Scroll Reveal
+## Moving between stops
 
-`Reveal` (`src/components/Reveal.jsx`) fades and lifts its children into view the first time they cross into the viewport, via `IntersectionObserver`, then leaves them alone. Used by `Descent` (each entry) and `Contact`. It defaults to shown without `IntersectionObserver` and shows anything already in view on mount, so content never waits on JS. `prefers-reduced-motion` is handled globally in `index.css`. Deliberately not applied to `Hero`.
-
-The global reduced-motion rule only shortens durations; P3's scroll-driven animations need their own explicit gate (PRD §7.4).
+Scrolling glides the camera stop by stop. A link to a stop, or Back and Forward, doesn't scroll through the ones between: `useCamera` fades the card you're on, jumps the page unseen, and flies the camera straight there in 1 to 1.5 s (`fly`), pulling back only as far as keeps both places in view. With reduced motion links are left to the browser. Reduced motion for everything else is handled globally in `index.css`.
 
 ## Photos
 
@@ -95,9 +94,9 @@ To remove a photo: delete it from `site.js`, delete both WebPs (and its `.mp4`),
 
 ## Layout Notes
 
-One page: Hero, then three walls — **Experience** (`#experience`), **Projects & Research** (`#work`), **Organizations** (`#orgs`) — then Contact. Nav: Experience · Projects · Organizations · Contact. Numbering restarts per wall and comes from position.
+One page: Hero, then three walls — **Experience** (`#experience`), **Projects & Research** (`#work`), **Organizations** (`#orgs`). Contact (`#contact`) sits in the hero, under the banner. Nav: Experience · Projects · Organizations · Contact. Numbering restarts per wall and comes from position.
 
-The hero is a parchment banner hung from a rod (the name blurs into focus letter by letter) beside "The route", a card holding the `Roster`, so every entry is visible on the first screen. Scrolling doesn't move down a page so much as fly over the town: the camera rests over the whole town for the hero, zooms to each wall as you reach it, then dives to each landmark while its card is held beside it (right of the pin at `lg`, under it below). One scroll, one stop: every stop is at least a screen tall and the page snaps to each (`scroll-snap-type: y mandatory`, put on `<html>` by `Descent`); a card taller than the screen scrolls through before the next snap. The flight takes the last `90vh` before each stop, and the camera glides after the scroll (a damped follow, `LAG` in `useCamera.js`). The map is cel-shaded (ink outlines, one shade per surface, hard shadows down-right), and each landmark is an emblem of its world set piece in its `themes.js` colour (`Landmarks.jsx`; `test/Landmarks.test.jsx` checks every entry has one). Entry and arrival cards are liquid glass (`.glass glass-card`), and skills are chips under a "Skills" heading. Motion is CSS, `IntersectionObserver` and one scroll-driven `requestAnimationFrame`, each behind `prefers-reduced-motion` or an explicit check; nothing waits on it to show content.
+The hero is a parchment banner hung from a rod (the name blurs into focus letter by letter) beside "The route", a card holding the `Roster`, so every entry is visible on the first screen. Scrolling doesn't move down a page so much as fly over the town: the camera rests over the whole town for the hero, then dives to each landmark while its card sits beside it; each flight pulls back a little mid-way, and further when it crosses a wall into the next section, so the wall's banners show (right of the pin at `lg`, under it below). One scroll, one stop: every stop is at least a screen tall and the page snaps to each (`scroll-snap-type: y mandatory`, put on `<html>` by `Descent`); a card taller than the screen scrolls through before the next snap. The flight takes the last `90vh` before each stop, and the camera glides after the scroll (a damped follow, `LAG` in `useCamera.js`). The map is cel-shaded (ink outlines, one shade per surface, hard shadows down-right), and each landmark is an emblem of its world set piece in its `themes.js` colour (`Landmarks.jsx`; `test/Landmarks.test.jsx` checks every entry has one). Entry and arrival cards are liquid glass (`.glass glass-card`), and skills are chips under a "Skills" heading. Motion is CSS, `IntersectionObserver` and one scroll-driven `requestAnimationFrame`, each behind `prefers-reduced-motion` or an explicit check; nothing waits on it to show content.
 
 Breakpoints:
 
@@ -120,7 +119,7 @@ Links always sit stacked under the title. Per-entry case-study pages (`/work/<sl
 - **Tags are user-specified, not inferred.** Don't "correct" them against another source.
 - **Org copy is a default** from the original PRD and each org's site; it grows as Kevin does more in each club. The Beli case slides are embedded from a public Google Slides deck: if its sharing is turned off, the card shows a Google sign-in page.
 - Adding an entry is a `site.js` edit: `title`, then optional `year`, `meta`, `description`, `tags`, `moments`, and `href`/`links` only if there's something public to link. An open slot is `{}` (`PlaceholderEntry` renders it).
-- Descriptions: one or two lines. BruinPlan and Job Agent are short case studies (what the whole project does and for whom, then captioned moments, each with a picture or clip), using only facts from the resume or the repo. On BruinPlan, "I" is only for Kevin's own work (audit re-upload, publish/star/clone, leading) and "we" is the team's. Kevin tried that for Rove Miles and went back to the one-liner.
+- Descriptions: one or two lines. BruinPlan and Job Agent use Kevin's own wording (2026-12-23), four short parts each, shown by `Showcase`; Kevin confirmed Job Agent's sources and form filling, which its public README doesn't mention yet. Kevin tried that for Rove Miles and went back to the one-liner.
 - If a future addition isn't shaped like an entry, that's a layout decision to make deliberately, not to force into a wall.
 
 ## Skill routing

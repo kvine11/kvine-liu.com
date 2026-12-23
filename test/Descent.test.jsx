@@ -52,10 +52,11 @@ describe("Descent", () => {
     expect(container.querySelectorAll("[data-slug]")).toHaveLength(4);
   });
 
-  it("heads each wall with its name alone, no depth label", () => {
+  it("gives a wall no card of its own: its first stop is its first entry", () => {
     const { container } = render(<Descent />);
-    const header = container.querySelector("#experience-arrival header");
-    expect(header.textContent).toBe("Experience");
+    const stops = [...container.querySelectorAll("#projects [data-card]")];
+    expect(stops).toHaveLength(2);
+    expect(stops[0].querySelector("h3").textContent).toBe("First");
   });
 
   it("lists an entry's skills under a Skills heading, and none without tags", () => {
@@ -68,11 +69,9 @@ describe("Descent", () => {
     ).toBeNull();
   });
 
-  it("gives every wall an arrival stop and every entry its own stop", () => {
+  it("gives every entry its own stop, with the wall's open slot on its last card", () => {
     const { container } = render(<Descent />);
-    for (const id of ["experience-arrival", "projects-arrival", "orgs-arrival"]) {
-      expect(container.querySelector(`#${id} [data-card] h2`)).not.toBeNull();
-    }
+    expect(container.querySelector("#second [data-card]").textContent).toMatch(/03/);
     for (const slug of ["job", "first", "second", "club"]) {
       expect(container.querySelector(`#${slug} > [data-card] h3`).textContent).toMatch(/\w/);
     }

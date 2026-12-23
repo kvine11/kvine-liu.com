@@ -67,7 +67,7 @@ const keepArrows = (e) => {
   if (e.key.startsWith("Arrow")) e.stopPropagation();
 };
 
-function Photo({ src, alt, caption, clip }) {
+export function Photo({ src, alt, caption, clip }) {
   const base = `/assets/orgs/${src}`;
   // A key missing from the manifest only loses the reserved box; the
   // site-data test keeps that from happening in the real data.

@@ -38,6 +38,11 @@ cards are liquid glass and skills are chips. Then: Instrument Serif and Inter
 replace the Grenze and Alegreya faces in the list and the 3D world, the depth
 labels ("Outer wall · 1 of 3") go, and landmark stops zoom in less.
 
+Then: the wall cards go. Each wall's name hangs on parchment banners along it
+on the map, the scroll moves from one entry straight to the next, and a flight
+that crosses a wall pulls back to show its banners. The h2s stay, for screen
+readers.
+
 Kept: the hero banner and route card, every entry in the DOM with its `#slug`
 id, one `h1`, an `h2` per wall and an `h3` per entry, text only on parchment
 or glass.

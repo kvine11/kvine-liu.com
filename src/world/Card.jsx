@@ -41,16 +41,26 @@ export default function Card({ id, onClose }) {
           onClose();
         }
       }}
+      // A click on the backdrop lands on the dialog itself, outside its box.
+      onClick={(event) => {
+        if (event.target !== ref.current) return;
+        const box = ref.current.getBoundingClientRect();
+        const inside =
+          event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
+        if (!inside) onClose();
+      }}
       className={`${board ? "inset-x-3 bottom-20 w-auto" : "inset-x-0 bottom-0 w-full max-md:rounded-b-none!"} fixed top-auto z-30 m-0 max-h-[85vh] max-w-none overflow-y-auto glass glass-card px-6 pt-6 pb-6 text-ink backdrop:bg-ink/10 md:top-4 md:right-4 md:bottom-auto md:left-auto md:max-h-[calc(100dvh-32px)] md:w-fit md:max-w-[560px] md:min-w-80 md:px-8`}
     >
-      {/* In the corner, not on a row of its own, so the card hugs its text. */}
-      <div className="absolute top-3 right-3">
+      {/* Pinned to the corner while a long card scrolls. No height, so the card
+          hugs its text; solid, since pictures pass under it. The offset counts
+          from inside the card's padding, hence the minus. */}
+      <div className="sticky -top-3 z-10 -mt-3 -mr-3 mb-3 flex h-0 justify-end md:-mr-5">
         <button
           type="button"
           data-close
           onClick={onClose}
           aria-label="Close"
-          className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full text-lg text-nav hover:text-ink"
+          className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-full bg-bg/85 text-lg text-nav hover:text-ink"
         >
           <Icon name="close" />
         </button>
@@ -79,14 +89,15 @@ function BoardContent() {
           <span className="text-ink">{profile.now.join(" · ")}</span>
         </p>
       )}
-      <div className="mt-8 flex flex-wrap gap-x-6 gap-y-3 text-[17px]">
+      <div className="mt-8 flex flex-wrap gap-x-6 gap-y-5 text-[17px]">
         {contactLinks.map((link) => (
           <a
             key={link.href}
             href={link.href}
             target={link.href.startsWith("mailto:") ? undefined : "_blank"}
             rel="noreferrer"
-            className={`text-ink hover:text-accent hover:decoration-2 ${UNDERLINE}`}
+            // ::after pads the tap target to 44px tall.
+            className={`relative text-ink after:absolute after:inset-x-0 after:-inset-y-[9px] hover:text-accent hover:decoration-2 ${UNDERLINE}`}
           >
             {link.label}
           </a>

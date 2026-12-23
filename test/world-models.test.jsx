@@ -77,7 +77,9 @@ describe("landmark themes", () => {
 
   it("puts every entry's skills on its boards, the only place they show", () => {
     for (const { title, tags } of bands.flatMap((band) => band.entries).filter((e) => e.tags)) {
-      const lines = THEMES[slugify(title)].panels.flatMap((p) => p.lines).map((l) => l.replace(/^\[.\] /, ""));
+      const lines = THEMES[slugify(title)].panels
+        .flatMap((p) => p.lines.join("\n").replaceAll("\n[-] ", " ").split("\n"))
+        .map((l) => l.replace(/^\[.\] /, ""));
       expect(lines, title).toEqual(expect.arrayContaining(["Skills", ...tags]));
     }
   });

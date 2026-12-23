@@ -1,5 +1,6 @@
 import Icon from "./Icon";
 import Moments from "./Moments";
+import Showcase from "./Showcase";
 import { UNDERLINE } from "../lib/styles";
 
 const OUT =
@@ -13,6 +14,8 @@ const OUT =
  * per destination. An entry with neither ends there — the research
  * entries have private repos, so that's the normal case, not a gap.
  *
+ * `model` shows the moments as a mini model of the project (Showcase).
+ *
  * The list renders entries with ListEntry; keep link rules in step.
  */
 export default function ProjectEntry({
@@ -25,6 +28,7 @@ export default function ProjectEntry({
   href,
   links,
   moments,
+  model,
 }) {
   const hasLinks = links && links.length > 0;
 
@@ -84,7 +88,13 @@ export default function ProjectEntry({
             screen readers get them here. */}
         {tags && tags.length > 0 && <p className="sr-only">Skills: {tags.join(", ")}</p>}
 
-        {moments && moments.length > 0 && <Moments moments={moments} />}
+        {model ? (
+          <div className="mt-6">
+            <Showcase model={model} parts={moments} />
+          </div>
+        ) : (
+          moments && moments.length > 0 && <Moments moments={moments} />
+        )}
 
         {hasLinks && (
           <div className="mt-8 flex min-w-0 flex-col">

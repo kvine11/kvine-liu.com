@@ -1,5 +1,6 @@
 import Icon from "./Icon";
 import Moments from "./Moments";
+import Showcase from "./Showcase";
 import { UNDERLINE } from "../lib/styles";
 
 const OUT =
@@ -20,11 +21,12 @@ export default function ListEntry({
   href,
   links,
   moments,
+  model,
 }) {
   const hasLinks = links && links.length > 0;
 
   return (
-    <div className="grid grid-cols-1 items-start gap-4 py-9 md:grid-cols-[160px_minmax(0,1fr)] md:gap-10">
+    <div className="grid grid-cols-1 items-start gap-4 py-9 md:grid-cols-[160px_minmax(0,1fr)] md:gap-x-10 md:gap-y-0">
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1 md:block">
         <span className="block font-display text-[44px] leading-none font-medium text-ink tabular-nums">
           {number}
@@ -82,8 +84,6 @@ export default function ListEntry({
           </div>
         )}
 
-        {moments && moments.length > 0 && <Moments moments={moments} />}
-
         {hasLinks && (
           <div className="mt-8 flex min-w-0 flex-col">
             {links.map((link, i) => (
@@ -110,6 +110,19 @@ export default function ListEntry({
           </div>
         )}
       </div>
+
+      {/* Under both columns, so pictures and clips get the card's full width. */}
+      {moments && moments.length > 0 && (
+        <div className="min-w-0 md:col-span-2">
+          {model ? (
+            <div className="mt-6">
+              <Showcase model={model} parts={moments} />
+            </div>
+          ) : (
+            <Moments moments={moments} />
+          )}
+        </div>
+      )}
     </div>
   );
 }
