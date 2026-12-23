@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 /**
- * Fades and lifts children in the first time they scroll into view, once.
+ * Fades, lifts and focuses children in the first time they scroll into view, once.
  * Defaults to shown, so the observer only ever has to hide what's still
  * off-screen — content never depends on JS to become visible.
  */
@@ -39,8 +39,8 @@ export default function Reveal({ children, className = "" }) {
   return (
     <div
       ref={ref}
-      className={`transition-[transform,opacity] duration-700 ease-out motion-reduce:translate-y-0 motion-reduce:transition-none ${
-        shown ? "translate-y-0 opacity-100" : "translate-y-3 opacity-0"
+      className={`transition-[transform,opacity,filter] duration-700 ease-out motion-reduce:translate-y-0 motion-reduce:blur-none motion-reduce:transition-none ${
+        shown ? "translate-y-0 opacity-100 blur-none" : "translate-y-6 opacity-0 blur-sm"
       } ${className}`}
     >
       {children}

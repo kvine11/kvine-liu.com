@@ -199,10 +199,12 @@ export const cobbles = () =>
     return toTexture(c);
   });
 
-// A lettered board for a landmark's set piece (themes.js). The display face
-// may still be loading, so it's drawn again once it arrives.
+// A lettered board for a landmark's set piece (themes.js): the first line in
+// the serif, the rest in the sans, or all in `font` when a theme names one.
+// The faces may still be loading, so it's drawn again once they arrive.
+const SERIF = '"Instrument Serif", Georgia, serif';
+const SANS = "Inter, system-ui, sans-serif";
 export function lettering({ size: [w, h], lines, bg, ink, font }) {
-  const face = font ?? "Grenze, Georgia, serif";
   const px = Math.min(160, 512 / Math.max(w, h));
   const [c, g] = canvas(Math.round(w * px), Math.round(h * px));
   const t = toTexture(c);
@@ -218,7 +220,7 @@ export function lettering({ size: [w, h], lines, bg, ink, font }) {
       const box = /^\[(x| )\] /.exec(line);
       return { box, text: box ? line.slice(4) : line };
     });
-    const setFont = (i, px) => (g.font = `${i ? 500 : 600} ${px}px ${face}`);
+    const setFont = (i, px) => (g.font = font ? `500 ${px}px ${font}` : i ? `500 ${px}px ${SANS}` : `400 ${px}px ${SERIF}`);
     const sizes = parts.map(({ box, text }, i) => {
       let px = unit * rows[i] * 0.86;
       const fits = () => {
@@ -256,7 +258,7 @@ export function lettering({ size: [w, h], lines, bg, ink, font }) {
     t.needsUpdate = true;
   };
   draw();
-  document.fonts?.load(`600 40px ${face}`).then(draw, () => {});
+  if (document.fonts) Promise.all([document.fonts.load(`400 40px ${SERIF}`), document.fonts.load(`500 40px ${SANS}`)]).then(draw, () => {});
   return t;
 }
 

@@ -2,12 +2,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Ground from "./components/Ground";
 import NavBar from "./components/NavBar";
 import Hero from "./components/Hero";
-import Walls from "./components/Walls";
+import Descent from "./components/Descent";
 import Contact from "./components/Contact";
 import WorldGate from "./components/WorldGate";
 import { bands } from "./data/site";
 import { slugify } from "./lib/slug";
 import { hasWebGL, prefersReducedMotion, resolveView } from "./lib/view";
+import { LINE } from "./lib/useInView";
 
 const slugs = bands.flatMap((band) =>
   band.entries.filter((entry) => entry.title).map((entry) => slugify(entry.title))
@@ -84,7 +85,7 @@ export default function App() {
           <NavBar webgl={init.webgl} onEnterWorld={() => toWorld(slugInView())} />
           <main>
             <Hero />
-            <Walls />
+            <Descent />
           </main>
           <Contact />
         </Ground>
@@ -93,12 +94,12 @@ export default function App() {
   );
 }
 
-// The entry nearest the top of the viewport, so "Enter the world" opens there.
+// The entry on the reading line (useInView's LINE), so "Enter the world" opens there.
 // None while the hero is on screen: the world then starts at About Kevin.
 function slugInView() {
   if (document.querySelector("h1").getBoundingClientRect().bottom > 0) return null;
   for (const el of document.querySelectorAll("[data-slug]")) {
-    if (el.getBoundingClientRect().bottom > 0) return el.dataset.slug;
+    if (el.getBoundingClientRect().bottom > LINE) return el.dataset.slug;
   }
   return null;
 }

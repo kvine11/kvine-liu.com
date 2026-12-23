@@ -12,6 +12,8 @@ const OUT =
  * `href` makes the title itself the link. `links` renders a labelled row
  * per destination. An entry with neither ends there — the research
  * entries have private repos, so that's the normal case, not a gap.
+ *
+ * The list renders entries with ListEntry; keep link rules in step.
  */
 export default function ProjectEntry({
   number,

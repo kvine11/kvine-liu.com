@@ -12,17 +12,20 @@ It's delivered in three phases (PRD §11). **P1 (content baseline) is built**: t
 
 ## Project Structure
 
-- `index.html` — the Vite entry shell only: `<div id="root">`, the Google Fonts link (Alegreya, Alegreya Sans, Grenze, Grenze Gotisch), and the two favicon links. Don't add page markup here. The old inline theme script is gone with the switch.
+- `index.html` — the Vite entry shell only: `<div id="root">`, the Google Fonts link (Instrument Serif, Inter), and the two favicon links. Don't add page markup here. The old inline theme script is gone with the switch.
 - `src/main.jsx` — mounts `<App />`.
-- `src/App.jsx` — page composition inside `Ground`: NavBar, `<main>` (Hero, Walls), Contact. There is no page-wide width cap any more: each parchment panel caps itself at 840px and the wall bands run full width.
+- `src/App.jsx` — page composition inside `Ground`: NavBar (a floating glass pill), `<main>` (Hero, Descent), Contact. The map fills the screen behind everything.
 - `src/index.css` — Tailwind import, the `@theme` tokens, the `.inscription` text-shadow and the `.ground-grain` layer.
 - `src/components/`:
   - `Ground` — the stacking context: fixed `aria-hidden` layers at `z-0` (today only the grain), content at `z-10`. P2 adds the scene planes here; P3 adds the soldier.
-  - `Walls` — one full-width stone `<section>` per band: a plaque holding the `<h2>` inscription, then a parchment notice board of entries.
+  - `TownMap` — the list's bird's-eye map (fixed, `aria-hidden`): the walled town from above, drawn from `layoutWorld` (fields, woods, houses, the three walls, an emblem per landmark from `Landmarks.jsx`). `useCamera` (`src/lib/`) flies over it with scroll, stop to stop (`STOPS` in `src/lib/route.js`: overview, each wall's arrival, each landmark, contact), and fades each stop's card in and out; with reduced motion it cuts between stops and every card stays shown.
+  - `Descent` — the list's expedition, outer wall to centre: per band an arrival stop (crest, `<h2>`, depth label), then one stop per entry, each a sticky parchment card beside the map. It renders `TownMap`. Design: `docs/designs/list-revamp.md`.
+  - `ListEntry` — one entry in the list: a stamp column (number, year, meta) beside the title, description, visible skills, moments and links. The world's cards use `ProjectEntry`; the two copy the same link rules.
+  - `Roster` — every entry on the first screen, one column per wall, each a link to its entry.
   - `ProjectEntry` — one entry: number, title + year, meta, description, tags, moments, links. Everything after the title is optional.
   - `Moments` — an org entry's moments: an `<h4>` each, optional caption, optional embedded slide deck, optional photo grid.
   - `NavBar`, `Hero`, `Contact`, `PlaceholderEntry`, `Eyebrow`, `FadingRule`, `Reveal`.
-- `src/lib/styles.js` — the two class strings several components share: `PANEL` (parchment panel + padding) and `UNDERLINE` (the link underline).
+- `src/lib/styles.js` — the class strings several components share: `WIDE` (the list's parchment column), `UNDERLINE` (the link underline) and `KEYCAP`.
 - `src/data/site.js` — **all page copy and links.** Editing the site's content means editing this file, not the components.
 - `src/data/photos.json` — **generated** by `npm run photos`: each photo key's upright `{ width, height }`. Committed; never edit by hand.
 - `scripts/photos.mjs` — the photo pipeline (see "Photos").
@@ -46,17 +49,17 @@ Tokens live in `src/index.css`; the reasoning is PRD §6. Token names kept their
 
 - **Take colours, fonts and radii from the tokens** (`text-ink`, `bg-bg`, `bg-stone`, `border-divider`, `rounded-md`). Don't hard-code a hex a token already carries.
 - **Palette** (sampled from the moodboard): `ink` charcoal `#3e3535`, `nav` `#5c4f4a`, `label` leather `#6e5540`, `accent` forest `#283f23`, `bg` parchment `#ffebd0`, `stone` `#d5c6b1`, `divider` leather at 30%. Sky blue, sunset amber, roof red and meadow green are scene-only colours (P2) and never carry text. `color-scheme: light`.
-- **Text never sits on the sky, the scene or the textured wall face.** It sits on parchment panels (`PANEL` in `src/lib/styles.js`) or on a flat stone plaque. `label` on stone is 4.1:1 and fails AA for small text, which is why the panels' lg left padding (112px) is wider than the 92px the entry numbers hang: the numbers always land on parchment. Contrast table: PRD §6.3.
-- **Three text roles:** `text-ink` (titles, headings, link labels), `text-nav` (bio, descriptions, tag text, greeting), `text-label` (numbers, years, meta, eyebrow, "Say hi"). Don't add new `text-ink/NN` steps for text; pick a role.
+- **Text never sits on the sky, the scene or the textured wall face.** It sits on parchment (`WIDE` and `.dispatch` panels; the ring plan has its own panel for its caption) or on glass. `label` on stone is 4.1:1 and fails AA for small text. Contrast table: PRD §6.3.
+- **Three text roles:** `text-ink` (titles, headings, link labels), `text-nav` (bio, descriptions, tag text, greeting), `text-label` (small numbers, years, meta, eyebrow). The list's entry numbers and "Say hi" are `font-display` in `text-ink`. Don't add new `text-ink/NN` steps for text; pick a role.
 - **Links are always underlined** (`UNDERLINE`, thickening to 2px on hover), because forest is 1.03:1 against charcoal and colour alone can't mark a link. Where a link wraps a label plus a year or ↗, the underline goes on the label span only. The accent is still links-only (the soldier's cape in P3 is the one exception).
 - **One hover gesture:** the label turns `text-accent`, the underline thickens, and the ↗ nudges 2px up-right, over 150ms `ease-out`. Only colour, decoration and transform change, never layout.
 - **Spacing sits on a 4px grid** — Tailwind steps, not one-offs. Exceptions: the `pt-2.5` number nudge and the `::after` tap-target insets.
 - **Weights:** text 400, headings and titles 500, never bolder. (Lettering painted in the 3D world may be 600.)
 - **Sentence case everywhere** in UI text. Small labels are never uppercase or letter-spaced.
-- **Typefaces, by role.** Grenze Gotisch (`font-display`): the name, section headings, the Places tab. Grenze (`font-title`): entry titles and signs, because blackletter capitals like ARIA don't read. Alegreya (`font-sans`): everything readable. Alegreya Sans (`font-label`, 14px): numbers, years, meta. Original look only: never the show's logo or lettering.
+- **Typefaces, by role.** Instrument Serif (`font-display` and `font-title`, one weight, 400): the name, section headings, entry titles, the Places tab, and the first line of every lettered board in the 3D world (`lettering()` in `src/world/textures.js`). Inter (`font-sans` and `font-label`): everything readable, small numbers, years, meta, and the boards' other lines. Original look only: never the show's logo or lettering.
 - **Panels are printed notices:** `.dispatch` in `index.css` (dark edge, hairline inside), 3px corners. **What floats over the world is glass:** `.glass` (Places, the signs, the bottom bar, and the info cards). On glass, text is `ink` only: nav and label fail AA there. On hover the Places tab melts into its panel and a sign fades to show its landmark (still clickable); the bar never hides.
 - **Landmark set pieces:** each entry has a `kit-<slug>` model in `scripts/world-models.py` and a colour and lettering in `src/world/themes.js`. A model that grows taller or wider needs its footprint in `solidsOf` (`layout.js`) grown too, or the scout swings through it; `test/world-travel.test.jsx` catches that. Adding an entry means adding both (`test/world-models.test.jsx` checks), then `npm run models`.
-- **Skills (`tags`) show only on the boards in the 3D world**, under a "Skills" heading (`skills()` in `themes.js`); an entry with tags needs a board for them. Blurbs and the list view carry them as screen-reader text only.
+- **Skills (`tags`) show only on the boards in the 3D world**, under a "Skills" heading (`skills()` in `themes.js`); an entry with tags needs a board for them. The list view shows them as a visible "Skills" line (`ListEntry`); the world's cards carry them as screen-reader text only.
 - **Two link shapes, and an entry picks one.** `href`: the title is the link (one destination). `links`: a labelled row per destination (FRC's seasons). Neither is fine. Don't give a single-destination entry a `links` array.
 - **The "Now" line is written by hand:** `profile.now` in `site.js`, a list of entry titles (Kevin wants an incoming role on it, which dates can't give).
 - **Years live on the entry**, at the right of the title row. The `meta` line holds org · role, two slots, categorical facts only.
@@ -73,7 +76,7 @@ Anything painted here must be sized in px or viewport units (`lvh` from P2), nev
 
 ## Scroll Reveal
 
-`Reveal` (`src/components/Reveal.jsx`) fades and lifts its children into view the first time they cross into the viewport, via `IntersectionObserver`, then leaves them alone. Used by `Walls` (each entry) and `Contact`. It defaults to shown without `IntersectionObserver` and shows anything already in view on mount, so content never waits on JS. `prefers-reduced-motion` is handled globally in `index.css`. Deliberately not applied to `Hero`.
+`Reveal` (`src/components/Reveal.jsx`) fades and lifts its children into view the first time they cross into the viewport, via `IntersectionObserver`, then leaves them alone. Used by `Descent` (each entry) and `Contact`. It defaults to shown without `IntersectionObserver` and shows anything already in view on mount, so content never waits on JS. `prefers-reduced-motion` is handled globally in `index.css`. Deliberately not applied to `Hero`.
 
 The global reduced-motion rule only shortens durations; P3's scroll-driven animations need their own explicit gate (PRD §7.4).
 
@@ -94,13 +97,13 @@ To remove a photo: delete it from `site.js`, delete both WebPs and its `photos.j
 
 One page: Hero, then three walls — **Experience** (`#experience`), **Projects & Research** (`#work`), **Organizations** (`#orgs`) — then Contact. Nav: Experience · Projects · Organizations · Contact. Numbering restarts per wall and comes from position.
 
-Each wall is a full-width stone band (`py-16`) with the inscription plaque centred above a parchment notice board. In P1 the plaque has a `border-divider` edge, because a stone plaque on a flat stone wall is otherwise invisible; P2 drops it. Walls are separated by ordinary `gap-16` spacing; the 40vh gaps of open sky arrive in P2, and only once the sky ships.
+The hero is a parchment banner hung from a rod (the name blurs into focus letter by letter) beside "The route", a card holding the `Roster`, so every entry is visible on the first screen. Scrolling doesn't move down a page so much as fly over the town: the camera rests over the whole town for the hero, zooms to each wall as you reach it, then dives to each landmark while its card is held beside it (right of the pin at `lg`, under it below). One scroll, one stop: every stop is at least a screen tall and the page snaps to each (`scroll-snap-type: y mandatory`, put on `<html>` by `Descent`); a card taller than the screen scrolls through before the next snap. The flight takes the last `90vh` before each stop, and the camera glides after the scroll (a damped follow, `LAG` in `useCamera.js`). The map is cel-shaded (ink outlines, one shade per surface, hard shadows down-right), and each landmark is an emblem of its world set piece in its `themes.js` colour (`Landmarks.jsx`; `test/Landmarks.test.jsx` checks every entry has one). Entry and arrival cards are liquid glass (`.glass glass-card`), and skills are chips under a "Skills" heading. Motion is CSS, `IntersectionObserver` and one scroll-driven `requestAnimationFrame`, each behind `prefers-reduced-motion` or an explicit check; nothing waits on it to show content.
 
 Breakpoints:
 
 - Below `md` — everything stacks to one column.
-- `md` (768px) and up — the 44px number column appears next to entry and contact content.
-- `lg` (1024px) and up — the number column hangs into the panel's wider left padding (`lg:-ml-23` into `lg:pl-28`), so titles line up with the hero text. Contact's grid hangs the same way, so "Say hi" sits in the number column.
+- `md` (768px) and up — the Roster goes to three columns, and each entry's 160px stamp column appears beside its dossier.
+- `lg` (1024px) and up — the hero splits into the banner and the route card.
 
 Links always sit stacked under the title. Per-entry case-study pages (`/work/<slug>`) are a non-goal for now; don't split the page by category.
 

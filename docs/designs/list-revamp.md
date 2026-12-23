@@ -1,7 +1,7 @@
 # List view revamp: a field guide to the walls
 
 *   **Author:** Kevin Liu
-*   **Status:** Proposed
+*   **Status:** Built, revised (see "Revision: painted expedition")
 *   **Date:** 2026-12-23
 *   **Branch:** `list-revamp` (own worktree and dev server; see Decisions)
 *   **Supersedes:** `docs/archive/list-revamp-editorial-minimal.md` (2026-12-22,
@@ -12,6 +12,64 @@
 *   **PRD:** `docs/portfolio-revamp-prd.md`. Every "PRD §" below refers to it.
 
 --------------------------------------------------------------------------------
+
+## Revision: bird's-eye expedition (2026-12-23)
+
+Kevin didn't want scrolling to just move down the page, and pointed at
+abyme.app, where scrolling falls deeper into one picture. This replaces the
+painted landscape, the painted wall crossings, the skills ribbon and the dial's
+ring plan:
+
+*   **Map** (`TownMap.jsx`): the walled town seen from above, filling the
+    screen behind the page. It's drawn from `layoutWorld`, so houses, woods,
+    towers and landmarks stand where they do in 3D. Scene colours only, no text.
+*   **Camera** (`useCamera.js`, stops in `route.js`): scroll flies the map from
+    stop to stop: the overview (hero), each wall's arrival, each landmark, then
+    out again for contact. The zoom eases in log space, so falling inward feels
+    even. Each stop's card fades in as the camera arrives and out as it leaves;
+    a card taller than the screen pins by its bottom edge. Reduced motion cuts
+    between stops and leaves every card shown. The 3D world is unchanged.
+*   **Dial:** removed. The map and the cards say where you are.
+
+Later the same day: one scroll moves exactly one stop (CSS scroll snap, each
+stop a screen tall); the map is cel-shaded in a cartoon style, our own drawing
+and nothing traced (PRD §3); each landmark is an emblem of its world set piece;
+cards are liquid glass and skills are chips. Then: Instrument Serif and Inter
+replace the Grenze and Alegreya faces in the list and the 3D world, the depth
+labels ("Outer wall · 1 of 3") go, and landmark stops zoom in less.
+
+Kept: the hero banner and route card, every entry in the DOM with its `#slug`
+id, one `h1`, an `h2` per wall and an `h3` per entry, text only on parchment
+or glass.
+
+### Earlier: painted expedition (2026-12-23)
+
+After the first build, Kevin asked for the depth and motion of the inspiration
+sites. He chose the "painted expedition" direction over an editorial poster and a
+scrapbook. It keeps everything above (the walls as structure, every entry in the
+DOM, the copy unchanged, skills visible) and changes the presentation:
+
+*   **Scene** (`Scene.jsx`, `useParallax.js`): a fixed, painted landscape behind
+    the list. Sky, haze, the world's own cloud sprites drifting, mountains, a
+    distant ring of walls, meadows. The planes move at different rates with
+    scroll, and the light warms towards dusk. Reduced motion makes it a still.
+*   **Hero:** a parchment banner on a rod, unrolling, with the name blurring in
+    letter by letter, beside "The route" (the Roster). Then a drifting ribbon of
+    every skill (`Marquee.jsx`).
+*   **Walls:** every wall, the first included, opens with a full-width painted
+    wall (`WallCrossing.jsx`). Its gate doors slide open as it comes into view, and
+    it rises into place where scroll-driven animation exists. Its board follows.
+*   **Dial** (`WallDial.jsx`) replaces the sticky ring plan column: a plate at the
+    foot of the screen (md+) with the `RingPlan`, a slider on the wall in view,
+    and a parchment readout. The wall comes from the sections and the entry from
+    the entries. The entry is shown only when it belongs to that wall.
+*   **Nav:** a floating glass pill. The reading line moved to `LINE` (100px)
+    below the top, under the nav, where jumped-to entries land. `App.slugInView()`
+    reads the same line.
+*   Reveals add a blur-to-focus.
+
+Everything is our own drawing in the world's palette (PRD §3). Nothing from the
+moodboard is traced.
 
 ## Overview
 

@@ -1,19 +1,13 @@
 /**
- * The list view's stacking context: the sky and grain layers underneath,
- * parchment panels on top. The 3D world has its own scene (src/world/), so nothing else joins
- * this. Fixed rather than absolute, so the page scrolls over the grain
- * instead of dragging it along.
+ * The list view's stacking context. The map behind it (TownMap, fixed, below
+ * everything at -z-10) comes with Descent; parchment cards sit on top. The 3D
+ * world has its own scene (src/world/), so nothing else joins this.
  */
 export default function Ground({ children }) {
   return (
-    <div className="relative isolate">
-      <div aria-hidden="true" className="sky pointer-events-none fixed inset-0 z-0" />
-      <div
-        aria-hidden="true"
-        className="ground-grain pointer-events-none fixed inset-0 z-0"
-      />
-      {/* The gutter keeps a strip of sky beside every panel, phones included. */}
-      <div className="relative z-10 px-3 py-6 md:px-6">{children}</div>
+    <div className="relative isolate overflow-x-clip">
+      {/* The gutter keeps a strip of map beside every card, phones included. */}
+      <div className="relative z-10 px-3 pt-6 md:px-6">{children}</div>
     </div>
   );
 }

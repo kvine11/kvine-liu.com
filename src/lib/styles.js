@@ -1,10 +1,10 @@
 // Class strings shared by several components. The reasoning is §6.3/§6.4 of
 // docs/archive/portfolio-revamp-prd-v6-the-walls.md.
 
-// Every parchment panel. At lg the entry numbers hang -ml-23 (92px) into the
-// 112px left padding, so they stay on parchment (label on stone fails AA).
-export const PANEL =
-  "mx-auto w-full max-w-[840px] rounded-md bg-bg px-6 md:px-16 lg:pr-16 lg:pl-28";
+// The list's 1120px parchment column, the width the hero and the wall boards
+// share, so their edges line up.
+export const WIDE =
+  "mx-auto w-full max-w-[1120px] rounded-md bg-bg px-6 md:px-12";
 
 // The accent is 1.03:1 against ink, so links are marked by an underline,
 // never colour alone.

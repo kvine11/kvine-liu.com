@@ -2,6 +2,10 @@
 
 ## Status and history
 
+- **v21** (2026-12-23): the list view is a descent through the walls: a Roster of every entry on the
+  first screen, one parchment band per wall from outer to centre, and a ring plan at `lg` that zooms
+  to the wall in view. Skills show in the list. §5.5, §9 and §12 updated; design in
+  `docs/designs/list-revamp.md`.
 - **v20** (2026-12-22): swings never pass through anything. The planner clears the models as drawn (`solids`,
   `roofAt`), not the simple colliders. §5.2 and §5.3 updated.
 - **v19** (2026-12-22): the world opens on the notice board with About Kevin showing, not in the field. That card isn't
@@ -370,11 +374,14 @@ Each hop is one swing, shaped from how grapple swinging works:
 
 ### 5.5 List view
 
-The plain version: nav bar, hero, the three sections in order, contact. It's the current `revamp/p1`
-page, restyled to sit beside the world:
-- the wall bands become plain section headings on parchment: `text-ink`, sans, 24 px, no stone
-  bands, no plaques, no Cinzel
-- the panel padding, hanging numbers, chips, link underline, `Reveal` and grain stay
+The descent through the walls (design: `docs/designs/list-revamp.md`):
+- the hero ends with the Roster: every titled entry, one column per wall, each a link to its entry
+- below it, one parchment band per wall, outer to centre, each with its crest, an `h2` and a depth
+  label ("Outer wall · 1 of 3"); every band after the first opens with a drawn gate
+- each entry is a `ListEntry`: a stamp column (number, year, meta) beside the title, description,
+  a visible Skills line, moments and links
+- at `lg`, a sticky ring plan drawn from `layoutWorld` zooms to the wall holding the entry in view
+- the link underline, `Reveal` and grain stay
 - `Reveal` gets `motion-reduce:translate-y-0 motion-reduce:transition-none`, so with reduced motion
   it only appears
 - the nav bar gets an "Enter the world" button, outside `navLinks`, shown only when WebGL is
@@ -539,7 +546,7 @@ src/world/travel.js
 | `src/lib/view.js`, `test/view.test.jsx` | P1 | New: `resolveView` (the §7.3 table as a pure function, tested row by row), `hasWebGL`, `prefersReducedMotion` |
 | `src/lib/styles.js`, `src/components/Ground.jsx` | P1 | Stale section references point at the v6 archive; Ground's "P2 adds painted scene planes" note is rewritten (the ground now sits under the list only) |
 | `src/components/WorldGate.jsx`, `src/components/Loading.jsx` | P1 | New (static) |
-| `src/components/Walls.jsx` | P1 | List sections: plain headings, slug ids, no stone bands or plaques |
+| `src/components/Descent.jsx` | P1 | List walls: one band per ring, slug ids, ring plan at `lg` (§5.5) |
 | `src/components/NavBar.jsx` | P1 | `#projects`; "Enter the world" link when WebGL is available |
 | `src/components/ProjectEntry.jsx` | P1 | Without `number`: no number span and a single-column grid |
 | `src/components/Reveal.jsx` | P1 | `motion-reduce:` variant |
@@ -554,7 +561,7 @@ src/world/travel.js
 | `test/setup.js` | P1 | Modify: add stubs, all inside `if (typeof window !== "undefined")` so node-environment tests don't crash: `matchMedia` returning `matches: false`; `HTMLCanvasElement.prototype.getContext` returning `null`; `HTMLDialogElement.prototype.showModal`/`close` if jsdom lacks them |
 | `test/slug.test.jsx`, `test/world-layout.test.jsx`, `test/world-travel.test.jsx`, `test/Card.test.jsx`, `test/bundle-size.test.jsx` | P1 | New. The (node) ones start with `// @vitest-environment node`, as `site-data` does |
 | `test/fixtures/bundle/.vite/manifest.json` | P1 | New: a manifest with no World entry |
-| `test/App.test.jsx`, `test/Walls.test.jsx`, `test/ProjectEntry.test.jsx`, `test/site-data.test.jsx` | P1 | Modify (§12) |
+| `test/App.test.jsx`, `test/Descent.test.jsx`, `test/ProjectEntry.test.jsx`, `test/site-data.test.jsx` | P1 | Modify (§12) |
 | `CLAUDE.md`, `TESTING.md` | P1, end | Rewrite for v12: overview, structure, the world, controls, the new test layers |
 
 ## 10. Accessibility
@@ -619,7 +626,7 @@ run in the node environment.
 | `test/scout.test.jsx` (node) | Every part of the scout builds; the face is on the front; the soles meet the pad; the cloak keeps its curve at rest and streams at speed |
 | `test/Card.test.jsx` | An entry card shows the full content, focuses ✕, closes on Esc and returns focus; the board card shows name, bio, Now line and contact links; neither renders ids |
 | `test/App.test.jsx` (modify) | WebGL and reduced motion are mocked through the `test/setup.js` stubs. Every row of the §7.3 table; "Skip to list" is first in world mode (World mocked, `WorldGate` real); a failure shows the notice and writes `?list`; **a deliberate switch to the list shows no notice**; the loading overlay stays until `onReady`; switching focuses the right element; "Enter the world" is hidden without WebGL and carries the in-view slug; nav links resolve (with `#projects`); in list mode slugs and headings are unique; deep links target the right id (`scrollIntoView` mocked) |
-| `test/Walls.test.jsx` (modify) | Band id `projects`; numbering per section; open slots |
+| `test/Descent.test.jsx` (was `Walls.test.jsx`) | Band id `projects`; numbering per section; open slots |
 | `test/ProjectEntry.test.jsx` (modify) | Plus: without `number`, no number is rendered |
 | `test/site-data.test.jsx` (modify) | Plus: slugs non-empty, unique and not colliding; at most 8 titled entries per band; the IP-string scan (§3) |
 | `test/photos.test.jsx`, `test/years.test.jsx` | Kept as they are |

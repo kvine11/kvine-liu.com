@@ -17,7 +17,7 @@
 ## Layers
 
 - **Unit:** one component's behavior, with props built inside the test. See `test/ProjectEntry.test.jsx` and `test/years.test.jsx`.
-- **Integration:** a composed section rendered with fixture data mocked in for `src/data/site.js`. See `test/Walls.test.jsx`. Mock the data module so a test pins a rule (numbering, link shapes) rather than today's copy.
+- **Integration:** a composed section rendered with fixture data mocked in for `src/data/site.js`. See `test/Descent.test.jsx` (fixture in `test/fixtures/bands.js`). Mock the data module so a test pins a rule (numbering, link shapes) rather than today's copy.
 - **Page:** `test/App.test.jsx` renders the whole page with the real data and checks that every entry and moment is in the DOM on first render, and that every nav link lands on a section.
 - **Data and scripts (node environment):** files that start with `// @vitest-environment node`. `test/site-data.test.jsx` checks the real `site.js`, `photos.json` and the generated WebPs against each other (alt text, both widths, no metadata, no orphans, nothing from `photos/` or `docs/moodboard/` served). `test/photos.test.jsx` runs `scripts/photos.mjs`'s `run()` on fixtures generated into a temp directory.
 - **Smoke:** `npm run build` has to succeed. CI runs it after `npm test`. There is no server to smoke-test.
