@@ -40,6 +40,18 @@ def linear(hex_color):
     return [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in c]
 
 
+def linear_mix(a, b, t):
+    """Mix two hex colours, returned as hex."""
+    ca = [int(a[i : i + 2], 16) for i in (1, 3, 5)]
+    cb = [int(b[i : i + 2], 16) for i in (1, 3, 5)]
+    return "#%02x%02x%02x" % tuple(round(x + (y - x) * t) for x, y in zip(ca, cb))
+
+
+def rgb_hex(h, k):
+    """A hex colour brightened or darkened by k."""
+    return "#%02x%02x%02x" % tuple(min(255, round(int(h[i : i + 2], 16) * k)) for i in (1, 3, 5))
+
+
 FAR = False  # building the plain version of a house, for a distance
 
 
@@ -145,7 +157,39 @@ class Model:
                 corner += 1
         obj = bpy.data.objects.new(self.name, mesh)
         bpy.context.scene.collection.objects.link(obj)
+        if not FAR and not any(self.name.startswith(n) for n in UNBEVELLED):
+            soften(obj)
         return obj
+
+
+# Organic or tiny models keep their faces as they are.
+UNBEVELLED = ("tree", "poplar", "sails", "bell")
+# Seen up close (the first view, every wall trip): their hard edges get a chamfer.
+# Everywhere else a chamfer costs more file than it shows.
+CHAMFERED = ("board", "gate", "wall-tower")
+
+
+def soften(obj):
+    """Welds the faces and shades round what was meant to be round (drums,
+    cones), leaving corners crisp, for no extra triangles. The models seen up
+    close also get a one-segment chamfer on every hard edge."""
+    weld = obj.modifiers.new("weld", "WELD")
+    weld.merge_threshold = 0.002
+    if obj.name in CHAMFERED:
+        bevel = obj.modifiers.new("bevel", "BEVEL")
+        bevel.width = 0.07
+        bevel.segments = 1
+        bevel.limit_method = "ANGLE"
+        bevel.angle_limit = math.radians(40)
+        bevel.use_clamp_overlap = True
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    mesh = bpy.data.meshes.new_from_object(obj.evaluated_get(depsgraph))
+    obj.modifiers.clear()
+    old, obj.data = obj.data, mesh
+    bpy.data.meshes.remove(old)
+    for poly in mesh.polygons:
+        poly.use_smooth = True
+    mesh.set_sharp_from_angle(angle=math.radians(32))
 
 
 # ── House parts ────────────────────────────────────────────────────────────
@@ -546,11 +590,11 @@ def pad(m, half, y, color, plank=False):
 
 def turret(m, x, z, y, r, h, cone=3.2):
     """A round corner turret on a corbel, with a tiled cone."""
-    m.prism(x, y - 2.2, z, 0.2, r, 2.2, STONE_DARK, 10, cap=False)
-    m.prism(x, y, z, r, r, h, STONE, 10, cap=False)
-    m.prism(x, y + h - 0.3, z, r * 1.12, r * 1.12, 0.4, STONE_PALE, 10)
-    m.prism(x, y + h, z, r * 1.45, r * 0.6, cone * 0.5, WHITE, 10, 0, "roof", False, (0.5, 0.5))
-    m.prism(x, y + h + cone * 0.5, z, r * 0.6, 0, cone * 0.5, WHITE, 10, 0, "roof", False, (0.3, 0.5))
+    m.prism(x, y - 2.2, z, 0.2, r, 2.2, STONE_DARK, 16, cap=False)
+    m.prism(x, y, z, r, r, h, STONE, 16, cap=False)
+    m.prism(x, y + h - 0.3, z, r * 1.12, r * 1.12, 0.4, STONE_PALE, 16)
+    m.prism(x, y + h, z, r * 1.45, r * 0.6, cone * 0.5, WHITE, 16, 0, "roof", False, (0.5, 0.5))
+    m.prism(x, y + h + cone * 0.5, z, r * 0.6, 0, cone * 0.5, WHITE, 16, 0, "roof", False, (0.3, 0.5))
 
 
 def watchtower():
@@ -686,7 +730,7 @@ def wall_tower():
     """A round tower on the town wall: a stone drum, a timbered watch room
     that juts out over it, and a tall, slightly bent tiled cap."""
     m = Model("wall-tower", 91)
-    n = 12
+    n = 20
     m.prism(0, 0, 0, 4.4, 4.0, 4, STONE_DARK, n, cap=False)
     m.prism(0, 4, 0, 3.9, 3.5, 39, STONE, n, cap=False)
     for y in (16, 30):
@@ -937,8 +981,21 @@ def guardian():
 def board():
     """The notice board at the start: a plank deck, posts, a tiled hood."""
     m = Model("board", 81)
+    # Each row is two or three boards butted end to end, no two the same tone,
+    # each a little proud or sunk, with a pair of nails at every end.
     for k in range(10):
-        m.box(0, 0.12 + m.rand.uniform(-0.02, 0.02), -2.7 + 0.6 * k, 6.0 - m.rand.random() * 0.25, 0.36, 0.55, "#8b6647", skip=("a",))
+        z = -2.7 + 0.6 * k
+        x, right = -3.0 + m.rand.uniform(0, 0.15), 3.0 - m.rand.uniform(0, 0.15)
+        while x < right - 0.05:
+            end = min(right, x + m.rand.uniform(1.6, 3.2))
+            end = right if right - end < 1.0 else end
+            tone = rgb_hex(linear_mix("#8b6647", "#6f5039", m.rand.uniform(0, 0.55)), m.rand.uniform(0.9, 1.08))
+            y = 0.12 + m.rand.uniform(-0.025, 0.025)
+            m.box((x + end) / 2, y, z, end - x - 0.035, 0.36, 0.55 - m.rand.uniform(0, 0.04), tone, skip=("a",))
+            for nx in (x + 0.12, end - 0.12):
+                for nz in (z - 0.15, z + 0.15):
+                    m.box(nx, y + 0.36, nz, 0.05, 0.012, 0.05, IRON, skip=("a",))
+            x = end
     for x in (-2.6, 2.6):
         m.box(x, 0, 0, 0.5, 0.2, 5.8, TIMBER_DARK, skip=("a",))
     for z in (-1.9, 1.9):

@@ -7,7 +7,10 @@ import photoSizes from "../data/photos.json";
  * A photo's `src` is a key; `npm run photos` writes the two WebP widths and
  * records the size in photos.json so the image box is reserved up front. With
  * `clip`, that picture is the poster of `<key>.mp4`.
+ * A bare photo moment is a print taped to the card: a parchment mount, its
+ * title written on the strip below, each print at its own slight tilt.
  */
+const TILT = [-1.6, 1.3, -0.9, 1.8];
 export default function Moments({ moments }) {
   // Bare photo moments sit two to a row; with an odd number the first runs wide.
   const pictured = moments.filter((moment) => moment.photos?.length > 0 && !moment.caption);
@@ -16,11 +19,35 @@ export default function Moments({ moments }) {
     <div className="mt-6 grid gap-6 md:grid-cols-2 md:gap-x-4">
       {moments.map((moment) => {
         const plain = !moment.caption && !moment.embed && !(moment.photos?.length > 0);
+        const print = pictured.includes(moment) && !moment.embed;
+        const span = moment === wide || moment.caption || !moment.photos?.length ? "md:col-span-2" : "";
+        if (print)
+          return (
+            <div key={moment.title} className={`${span} grid gap-6 px-1 pt-3`}>
+              {moment.photos.map((photo, i) => (
+                <div
+                  key={photo.src}
+                  className="print flex flex-col"
+                  style={{ "--tilt": `${TILT[(pictured.indexOf(moment) + i) % TILT.length]}deg` }}
+                >
+                  {i === 0 && (
+                    <h4 className="order-last m-0 flex items-baseline justify-between gap-2 px-1 pt-3 pb-3 font-title text-[20px] leading-tight font-normal text-ink">
+                      {moment.title}
+                      {/* The print opens the full-size photo in a new tab. */}
+                      {!photo.clip && (
+                        <span aria-hidden="true" className="print-arrow font-sans text-[13px] text-ink">
+                          ↗
+                        </span>
+                      )}
+                    </h4>
+                  )}
+                  <Photo {...photo} />
+                </div>
+              ))}
+            </div>
+          );
         return (
-          <div
-            key={moment.title}
-            className={`${moment === wide || moment.caption || !moment.photos?.length ? "md:col-span-2" : ""} ${moment.caption ? "mt-4" : ""}`}
-          >
+          <div key={moment.title} className={`${span} ${moment.caption ? "mt-4" : ""}`}>
             <h4
               className={`m-0 font-normal ${
                 plain
@@ -38,14 +65,19 @@ export default function Moments({ moments }) {
               </p>
             )}
             {moment.embed && (
-              <iframe
-                src={moment.embed}
-                title={`${moment.title} slides`}
-                loading="lazy"
-                allowFullScreen
-                // 16:9 slides plus the viewer's own control bar
-                className="mt-3 block aspect-[16/9.8] w-full rounded-md border border-divider"
-              />
+              // Mounted like a print but kept straight, since it's used, not just seen.
+              <div className="print print-deck mt-6 pb-2.5">
+                {/* Exactly 16:9 slides plus the viewer's 36px control bar, so no black bars. */}
+                <div className="relative w-full pt-[calc(56.25%+36px)]">
+                  <iframe
+                    src={moment.embed}
+                    title={`${moment.title} slides`}
+                    loading="lazy"
+                    allowFullScreen
+                    className="absolute inset-0 block h-full w-full rounded-sm border-0"
+                  />
+                </div>
+              </div>
             )}
             {moment.photos?.length > 0 && (
               <div className="mt-3 grid gap-4">

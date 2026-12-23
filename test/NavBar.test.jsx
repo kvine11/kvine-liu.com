@@ -18,4 +18,9 @@ describe("NavBar", () => {
     rerender(<NavBar webgl onEnterWorld={() => {}} />);
     expect(screen.getByRole("button", { name: "Enter the world" })).toBeTruthy();
   });
+
+  it("carries the music switch", () => {
+    render(<NavBar />);
+    expect(screen.getAllByRole("button", { name: "Music" })).toHaveLength(1);
+  });
 });

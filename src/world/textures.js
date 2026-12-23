@@ -76,6 +76,41 @@ function grain(g, w, h, amount, rand) {
   g.putImageData(img, 0, 0);
 }
 
+// A raised block for a height map: flat top, worn edges sloping into the joints.
+function raised(g, x, y, w, h, top) {
+  for (let k = 0; k < 4; k++) {
+    const v = Math.round(255 * top * (0.35 + k * 0.22));
+    g.fillStyle = `rgb(${v},${v},${v})`;
+    g.fillRect(x + 1.5 + k, y + 1.5 + k, w - 3 - 2 * k, h - 3 - 2 * k);
+  }
+}
+
+// A tangent-space normal map from a grey height map (Sobel, wrapping).
+function normalTexture(hc, strength) {
+  const { width: w, height: h } = hc;
+  const src = hc.getContext("2d").getImageData(0, 0, w, h).data;
+  const [c, g] = canvas(w, h);
+  const out = g.createImageData(w, h);
+  const H = (x, y) => src[((((y + h) % h) * w + ((x + w) % w)) * 4)] / 255;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++) {
+      const dx = (H(x + 1, y - 1) + 2 * H(x + 1, y) + H(x + 1, y + 1) - H(x - 1, y - 1) - 2 * H(x - 1, y) - H(x - 1, y + 1)) * strength;
+      const dy = (H(x - 1, y + 1) + 2 * H(x, y + 1) + H(x + 1, y + 1) - H(x - 1, y - 1) - 2 * H(x, y - 1) - H(x + 1, y - 1)) * strength;
+      const len = Math.hypot(dx, dy, 1);
+      const i = (y * w + x) * 4;
+      // Canvas y runs down, texture v runs up: flip the y slope.
+      out.data[i] = ((-dx / len) * 0.5 + 0.5) * 255;
+      out.data[i + 1] = ((dy / len) * 0.5 + 0.5) * 255;
+      out.data[i + 2] = ((1 / len) * 0.5 + 0.5) * 255;
+      out.data[i + 3] = 255;
+    }
+  g.putImageData(out, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.anisotropy = 8;
+  return t;
+}
+
 const rgb = (r, g, b, k = 1) => `rgb(${r * k | 0},${g * k | 0},${b * k | 0})`;
 
 // A tiling 256 × 256 cloud of value noise, for the shaders: cloud shadows,
@@ -113,12 +148,17 @@ export const tileNoise = () =>
 
 // Weathered masonry: long, low-contrast courses with the odd stone picked
 // out, so a wall reads as one huge surface and not as brickwork.
+// Its relief (stoneNormal) is drawn from the same stones: each a raised block
+// with worn edges, the joints sunk between them.
 export const stone = () =>
   once("stone", () => {
     const [c, g] = canvas(512, 512);
+    const [hc, hg] = canvas(512, 512);
     const rand = mulberry32(11);
     g.fillStyle = rgb(206, 200, 190);
     g.fillRect(0, 0, 512, 512);
+    hg.fillStyle = "#000";
+    hg.fillRect(0, 0, 512, 512);
     const rows = 16;
     const h = 512 / rows;
     for (let row = 0; row < rows; row++) {
@@ -126,6 +166,7 @@ export const stone = () =>
       const y = row * h;
       while (x < 512) {
         const w = 44 + rand() * 60;
+        raised(hg, x, y, w, h, 0.75 + rand() * 0.25);
         const k = rand() < 0.14 ? 0.94 + rand() * 0.03 : 0.975 + rand() * 0.04;
         g.fillStyle = rgb(210, 203, 192, k);
         g.fillRect(x, y, w, h);
@@ -139,13 +180,19 @@ export const stone = () =>
       for (let j = 0; j < 512; j += 32) if (rand() < 0.86) g.fillRect(j, y, 32, 1.6);
     }
     grain(g, 512, 512, 7, rand);
+    grain(hg, 512, 512, 18, rand);
+    cache.set("stone-normal", normalTexture(hc, 3.2));
     return toTexture(c);
   });
+export const stoneNormal = () => (stone(), cache.get("stone-normal"));
 
 // Rounded clay tiles, near white: the roof's own colour tints them.
 export const tiles = () =>
   once("tiles", () => {
     const [c, g] = canvas(512, 512);
+    const [hc, hg] = canvas(512, 512);
+    hg.fillStyle = "#000";
+    hg.fillRect(0, 0, 512, 512);
     const rand = mulberry32(13);
     g.fillStyle = rgb(112, 96, 96);
     g.fillRect(0, 0, 512, 512);
@@ -166,9 +213,22 @@ export const tiles = () =>
         g.fill();
         g.fillStyle = "rgba(60,30,40,0.22)"; // shade from the row above
         g.fillRect(x + 1, y, 30, 5);
+        // Relief: a half round across the tile, rising toward its lower lip.
+        const hgrad = hg.createLinearGradient(x, 0, x + 32, 0);
+        hgrad.addColorStop(0, "rgb(40,40,40)");
+        hgrad.addColorStop(0.5, "rgb(230,230,230)");
+        hgrad.addColorStop(1, "rgb(40,40,40)");
+        hg.fillStyle = hgrad;
+        hg.beginPath();
+        hg.roundRect(x + 1, y - 6, 30, h + 3, [0, 0, 12, 12]);
+        hg.fill();
+        hg.fillStyle = "rgba(0,0,0,0.5)";
+        hg.fillRect(x + 1, y - 6, 30, 7);
       }
+    cache.set("tiles-normal", normalTexture(hc, 2.4));
     return toTexture(c);
   });
+export const tilesNormal = () => (tiles(), cache.get("tiles-normal"));
 
 // Rounded cobbles, laid in wandering rows.
 export const cobbles = () =>

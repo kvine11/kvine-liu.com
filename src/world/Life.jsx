@@ -83,7 +83,7 @@ function Smoke({ houses }) {
 
 // ── Windmills on the low hills outside the outer wall ──────────────────────
 
-const MILLS = [[372, -0.34, 1.15], [440, -0.52, 1.3], [395, 0.36, 1.1], [500, 0.24, 1.4], [430, 0.95, 1.25], [460, -1.25, 1.3], [450, 2.3, 1.3], [470, 3.6, 1.3]].map(([r, angle, scale]) => {
+const MILLS = [[372, -0.34, 1.15], [440, -0.52, 1.3], [395, 0.36, 1.1], [500, 0.24, 1.4], [430, 0.95, 1.25], [460, -1.25, 1.3], [450, 2.3, 1.3], [470, 3.6, 1.3], [560, 1.6, 1.4], [610, 2.9, 1.5], [580, 4.4, 1.4], [540, 5.3, 1.3]].map(([r, angle, scale]) => {
   const [x, , z] = polar(r, angle);
   // Sails face the start field, more or less.
   return { x, z, y: terrainHeight(x, z) - 0.3, scale, yaw: Math.atan2(400 - x, -z) + Math.sin(r) * 0.5 };
@@ -191,7 +191,7 @@ function Meadow({ count }) {
       mesh.instanceMatrix.needsUpdate = true;
       mesh.instanceColor.needsUpdate = true;
     };
-    put(grass.current, count, 78, 1, (x, z, k) => k.set("#878a45").lerp(new THREE.Color("#c6b56a"), rand() * 0.8));
+    put(grass.current, count, 78, 1, (x, z, k) => k.set("#5d8a34").lerp(new THREE.Color("#a9c25c"), rand() * 0.8));
     // Flowers grow in drifts of one colour.
     put(flowers.current, blooms, 60, 0.72, (x, z, k) => k.set(FLOWERS[Math.abs(Math.floor(Math.sin(x * 0.11) * 3 + Math.cos(z * 0.13) * 3 + rand() * 1.6)) % FLOWERS.length]));
   }, [count]);

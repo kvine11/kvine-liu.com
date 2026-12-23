@@ -6,8 +6,9 @@ import { bands } from "../data/site";
 import { cameraFloor, fovFor, layoutWorld, liftSign, ringOf } from "./layout";
 import { hopPosition, padOf, planTravel, stepStop } from "./travel";
 import { PALETTE } from "./palette";
-import { Board, Houses, Keep, Land, Landmark, Titans, Trees, Walls } from "./Scene";
+import { Board, Farms, Houses, Keep, Land, Landmark, Titans, Trees, Walls } from "./Scene";
 import { SkyAndLight } from "./Sky";
+import { Rain, Weather } from "./Rain";
 import Life from "./Life";
 import { clock, tick } from "./paint";
 import Character from "./Character";
@@ -17,8 +18,10 @@ import Card from "./Card";
 import Crest from "../components/Crest";
 import Icon from "../components/Icon";
 import ScoutMark from "../components/ScoutMark";
+import MusicToggle from "../components/MusicToggle";
 import { KEYCAP } from "../lib/styles";
 import Ink from "./Ink";
+
 
 const LOOK = 0.004;
 const CAMERA_BACK = 7;
@@ -38,6 +41,8 @@ export default function World({ target, reducedMotion, onFail, onList, onReady, 
   const [card, setCard] = useState(null);
   const [here, setHere] = useState(null); // where you are, or where you're headed
   const [ring, setRing] = useState("field");
+  // Quality steps down (0 to 3) when frames run slow; touch starts one down.
+  const [quality] = useState(touch ? 1 : 0);
   const [placesOpen, setPlacesOpen] = useState(false);
   const wrapper = useRef(null);
   const canvasEl = useRef(null);
@@ -186,21 +191,24 @@ export default function World({ target, reducedMotion, onFail, onList, onReady, 
             gl.domElement.addEventListener("webglcontextlost", lost);
           }}
         >
-          <SkyAndLight />
+          <SkyAndLight still={reducedMotion} />
           <Land />
           <Walls rings={world.rings} />
           <Houses houses={world.houses} />
           <Trees trees={world.filler} woods={world.woods} />
+          <Farms farms={world.farms} />
           <Keep />
           <Life world={world} light={touch} />
+          <Weather card={card} still={reducedMotion} />
+          <Rain quality={quality} />
           <Titans titans={world.titans} />
           <Board board={world.board} />
           {world.landmarks.map((l, i) => (
             <Landmark key={l.slug} landmark={l} index={i} />
           ))}
           <Rig world={world} sim={sim} still={reducedMotion} onReady={onReady} onFail={onFail} onArrive={arrive} onRing={setRing} />
-          <Markers markers={markers} ring={ring} sim={sim} onPick={travelTo} />
-          <Ink light={touch} />
+          <Markers markers={markers} ring={ring} sim={sim} onPick={travelTo} dim={card !== null} />
+          <Ink light={touch} quality={quality} />
         </Canvas>
         {/* A soft vignette, like a painted frame's falloff. */}
         <div
@@ -220,6 +228,7 @@ export default function World({ target, reducedMotion, onFail, onList, onReady, 
       >
         <ScoutMark />
       </button>
+      <MusicToggle className="glass absolute top-4 left-18 z-10" />
       <Places world={world} here={here} open={placesOpen} onOpen={setPlacesOpen} onPick={travelTo} />
 
       <div className="absolute inset-x-3 bottom-3 z-10 flex items-center justify-center md:bottom-4">
@@ -260,7 +269,7 @@ function Places({ world, here, open, onOpen, onPick }) {
   ];
   return (
     <div
-      className="absolute top-4 right-4 z-10 md:right-auto md:left-17"
+      className="absolute top-4 right-4 z-10 md:right-auto md:left-32"
       onPointerEnter={(e) => {
         if (e.pointerType !== "mouse") return;
         setByMouse(true);
@@ -342,7 +351,9 @@ function clearOf(sim) {
   };
 }
 
-const Markers = memo(function Markers({ markers, ring, sim, onPick }) {
+// Signs name places in the scene, so they are printed notices, not glass;
+// they step back while a card is open over them.
+const Markers = memo(function Markers({ markers, ring, sim, onPick, dim }) {
   const place = useMemo(() => clearOf(sim), [sim]);
   const here = ring === "field" ? -1 : ring;
   return markers.map((m) => {
@@ -355,9 +366,9 @@ const Markers = memo(function Markers({ markers, ring, sim, onPick }) {
           aria-hidden="true"
           onPointerDown={(e) => e.stopPropagation()}
           onClick={() => onPick(m.id)}
-          className="group flex cursor-pointer flex-col items-center"
+          className={`${dim ? "opacity-40" : ""} group flex cursor-pointer flex-col items-center transition-opacity duration-200 ease-out`}
         >
-          <span className="glass flex items-center gap-2 py-1.5 pr-4 pl-3 transition-opacity duration-200 ease-out group-hover:opacity-0">
+          <span className="sign flex items-center gap-2 py-1.5 pr-4 pl-3 transition-opacity duration-200 ease-out group-hover:opacity-0">
             <Crest ring={m.ring} />
             <span className="font-title text-[19px] leading-6 font-medium whitespace-nowrap text-ink">{m.label}</span>
           </span>

@@ -23,6 +23,8 @@ const TOWERS = [5, 3, 1];
 // Far enough out to take in the wall, the gate and the sky above them.
 const START_OUT = 118;
 const GROUND_RADIUS = 440;
+const FARMS = 16;
+const WOODS = 640;
 export const START_CLEAR = { at: [WALL.radii[0] + START_OUT, 0, 0] };
 // The keep at the very centre: the skyline's one landmark with no card.
 export const KEEP = { position: [0, 0, 0], half: 9.5, height: 68 };
@@ -247,24 +249,46 @@ export function layoutWorld(bands, seed = SEED) {
     filler.push({ kind: "tree", position: at, rotation: 0, scale: 0.8 + treeRand() * 0.8 });
   }
 
+  // Farmsteads beyond the walls: two or three buildings round a fenced yard,
+  // off the road and well apart. Decoration only: guided travel never goes there.
+  const farmRand = mulberry32(seed + 5);
+  const farms = [];
+  const onLane = (at, pad) => at[0] > 0 && Math.abs(at[2]) < pad + Math.max(0, at[0] - 260) * 0.15 && at[0] < 520;
+  for (let tries = 0; tries < 200 && farms.length < FARMS; tries++) {
+    const at = polar(320 + farmRand() * 400, farmRand() * Math.PI * 2);
+    const yard = 16 + farmRand() * 8;
+    if (onLane(at, 60) || farms.some((f) => Math.hypot(f.position[0] - at[0], f.position[2] - at[2]) < 80)) continue;
+    const yaw = farmRand() * Math.PI * 2;
+    const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+    const buildings = [[-yard * 0.4, -yard * 0.35], [yard * 0.45, -yard * 0.3], [0, yard * 0.45]]
+      .slice(0, 2 + Math.floor(farmRand() * 2))
+      .map(([dx, dz], k) => ({
+        position: [at[0] + dx * c + dz * s, 0, at[2] - dx * s + dz * c],
+        yaw: yaw + (k % 2) * (Math.PI / 2),
+        scale: 0.7 + farmRand() * 0.3,
+      }));
+    farms.push({ position: at, yaw, yard, buildings });
+  }
+
   // Trees outside the walls: loose in the near field, in clumps beyond, never
-  // on the road or between the start and the gate.
+  // on the road, between the start and the gate, or in a farmyard.
   const woodRand = mulberry32(seed + 4);
   const woods = [];
-  while (woods.length < 260) {
+  while (woods.length < WOODS) {
     const near = woods.length < 40;
     const [cx, , cz] = polar(near ? 285 + woodRand() * 150 : 330 + woodRand() * 560, woodRand() * Math.PI * 2);
-    const clump = near ? 1 : 3 + Math.floor(woodRand() * 7);
+    const clump = near ? 1 : 4 + Math.floor(woodRand() * 12);
     for (let k = 0; k < clump; k++) {
       const at = [cx + (woodRand() - 0.5) * 34 * (clump > 1), 0, cz + (woodRand() - 0.5) * 34 * (clump > 1)];
       const scale = 0.9 + woodRand() * 0.9;
       const lane = at[0] > 0 && Math.abs(at[2]) < 24 + Math.max(0, at[0] - 260) * 0.12 && at[0] < 470;
-      if (lane || radiusOf(at) < 276) continue;
+      const inYard = farms.some((f) => Math.hypot(f.position[0] - at[0], f.position[2] - at[2]) < f.yard + 8);
+      if (lane || inYard || radiusOf(at) < 276) continue;
       woods.push({ position: at, scale });
     }
   }
 
-  const world = { rings, landmarks, board, anchors, colliders, houses, titans, filler, woods, start };
+  const world = { rings, landmarks, board, anchors, colliders, houses, titans, filler, woods, farms, start };
   return { ...world, solids: solidsOf(world) };
 }
 
