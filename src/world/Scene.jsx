@@ -24,6 +24,8 @@ const stoneMat = (rx, ry, tint = "#ffffff") =>
   once(`stone-${rx.toFixed(2)}-${ry.toFixed(2)}-${tint}`, () =>
     toon({ color: tint, map: repeated(stone(), rx, ry), normalMap: repeated(stoneNormal(), rx, ry), normalScale: RELIEF, look: "streak", mottle: 0.12, side: THREE.DoubleSide })
   );
+// The walls' faces: smooth, no masonry (the look paints courses and stains).
+const wallMat = (tint) => once(`wall-${tint}`, () => toon({ color: tint, look: "wall", mottle: 0.06, side: THREE.DoubleSide }));
 // How strongly the painted relief catches the light.
 const RELIEF = new THREE.Vector2(1, 1);
 const TILE_RELIEF = new THREE.Vector2(0.8, 0.8);
@@ -87,7 +89,7 @@ function Culled({ near, far, count, place, tints }) {
     return Array.from({ length: count }, (_, i) => {
       place(i, m);
       const at = new THREE.Vector3().setFromMatrixPosition(m);
-      at.y = 12;
+      at.y += 12; // farms stand on the hills
       return { matrix: m.clone(), sphere: new THREE.Sphere(at, 16), state: -1 };
     });
     // The layout never changes after load.
@@ -112,7 +114,8 @@ function Culled({ near, far, count, place, tints }) {
         mesh.setColorAt(n++, eye.c.set(tints[slot]?.(i) ?? "#ffffff"));
       });
       mesh.count = n;
-      mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true;
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true; // none until a copy is first shown
     }
   });
   const slots = [near, far].flatMap((model, i) => Object.entries(model).map(([slot, geometry]) => ({ slot, geometry, state: i + 1 })));
@@ -177,8 +180,8 @@ export function Land() {
             float mid = texture2D(uNoise, at / 95.0 + 0.3).r;
             float dab = texture2D(uNoise, at / 17.0).r;
             // Meadow: three greens laid on in broad strokes.
-            vec3 c = mix(vec3(0.125, 0.17, 0.06), vec3(0.24, 0.27, 0.095), smoothstep(0.4, 0.6, big * 0.6 + mid * 0.4));
-            c = mix(c, vec3(0.42, 0.38, 0.16), smoothstep(0.56, 0.68, mid * 0.7 + dab * 0.3) * 0.75);
+            vec3 c = mix(vec3(0.1, 0.2, 0.045), vec3(0.24, 0.38, 0.08), smoothstep(0.4, 0.6, big * 0.6 + mid * 0.4));
+            c = mix(c, vec3(0.42, 0.48, 0.14), smoothstep(0.56, 0.68, mid * 0.7 + dab * 0.3) * 0.6);
             c *= 0.86 + 0.28 * dab;
             // Farmland: a patchwork of strips beyond the walls.
             vec2 q = mat2(0.8, 0.6, -0.6, 0.8) * at + 40.0 * (mid - 0.5);
@@ -195,9 +198,10 @@ export function Land() {
             c = mix(c, vec3(0.62, 0.5, 0.36), fleck * 0.5 * smoothstep(266.0, 280.0, r) * (1.0 - smoothstep(420.0, 520.0, r)));
             // Rock and snow by height; ridges go blue with distance.
             vec3 rock = mix(vec3(0.2, 0.25, 0.27), vec3(0.34, 0.38, 0.4), smoothstep(0.42, 0.6, mid));
-            c = mix(c, vec3(0.085, 0.17, 0.09), smoothstep(40.0, 90.0, vPaint.y) * 0.8);
-            c = mix(c, rock, smoothstep(105.0, 190.0, vPaint.y + mid * 60.0));
-            c = mix(c, vec3(0.86, 0.9, 0.95), smoothstep(285.0, 305.0, vPaint.y + (mid - 0.5) * 130.0));
+            // Forested slopes up to bare rock on the high ridges, snow only on the peaks.
+            c = mix(c, mix(vec3(0.06, 0.15, 0.06), vec3(0.13, 0.24, 0.08), dab), smoothstep(40.0, 90.0, vPaint.y) * 0.85);
+            c = mix(c, rock, smoothstep(190.0, 280.0, vPaint.y + mid * 60.0));
+            c = mix(c, vec3(0.86, 0.9, 0.95), smoothstep(350.0, 372.0, vPaint.y + (mid - 0.5) * 130.0));
             // Packed earth: the road to the gate and the ring under each wall.
             float road = abs(at.y - sin(at.x * 0.045) * 1.6) - 2.3 + (dab - 0.5) * 1.6;
             float dirt = (1.0 - smoothstep(-0.25, 0.25, road)) * step(262.0, at.x) * (1.0 - smoothstep(560.0, 640.0, at.x + dab * 60.0));
@@ -333,10 +337,10 @@ function Wall({ wallRadius: R, wallHeight: H, wallThickness: t }) {
           lathe([[o0 + 1.0, 0], [o0 + 0.8, 2.4], [o0 - 0.2, 3.0]]),
         ]),
       },
-      faceMat: stoneMat(around, H / 18, "#ddd8d0"),
-      topMat: stoneMat(around, 0.35, "#d8d0c4"),
-      trimMat: stoneMat(around, 0.12, "#e6dfd4"),
-      ribMat: stoneMat(0.16, 2.1, "#e3ddd3"),
+      faceMat: wallMat("#bdbab2"),
+      topMat: stoneMat(around, 0.35, "#bfb8ad"),
+      trimMat: wallMat("#c9c6be"),
+      ribMat: wallMat("#c4c1b9"),
       // Outside and inside faces both have them.
       ribs: { n, out: o0 - 0.1, in: i0 + 0.1 },
     };
@@ -458,9 +462,76 @@ export function Houses({ houses: all }) {
   );
 }
 
+// ── Farms beyond the walls ─────────────────────────────────────────────────
+
+const FARM_ROOF = ["#9a4a32", "#a85a3a", "#7f3b2b", "#b0653f", "#8d5a44"];
+const FENCE = 4; // metres per fence section
+export function Farms({ farms }) {
+  const town = useTown();
+  const buildings = useMemo(() => farms.flatMap((f) => f.buildings), [farms]);
+  // Each yard is a fenced square with a gap on one side for the gate.
+  const fence = useMemo(
+    () =>
+      farms.flatMap(({ position: [x, , z], yaw, yard }) =>
+        [0, 1, 2, 3].flatMap((side) => {
+          const n = Math.ceil((yard * 2) / FENCE);
+          return Array.from({ length: n }, (_, k) => {
+            if (side === 0 && k === Math.floor(n / 2)) return null;
+            const [along, a] = [-yard + (k + 0.5) * ((yard * 2) / n), yaw + (side * Math.PI) / 2];
+            const [c, s] = [Math.cos(a), Math.sin(a)];
+            return { x: x + along * c + yard * s, z: z - along * s + yard * c, yaw: a, length: (yard * 2) / n };
+          }).filter(Boolean);
+        })
+      ),
+    [farms]
+  );
+  return (
+    <>
+      {["house-a", "house-b"].map((name, odd) => {
+        const list = buildings.filter((_, i) => i % 2 === odd);
+        return (
+          <Culled
+            key={name}
+            near={town[name]}
+            far={town[`${name}-far`]}
+            count={list.length}
+            place={(i, m) => {
+              const { position: [x, , z], yaw, scale } = list[i];
+              m.compose(new THREE.Vector3(x, terrainHeight(x, z) - 0.6, z), yawQ(yaw), new THREE.Vector3(scale, scale * 0.8, scale));
+            }}
+            tints={{ body: (i) => PLASTER[(i * 3 + odd) % PLASTER.length], roof: (i) => FARM_ROOF[(i * 2 + odd) % FARM_ROOF.length] }}
+          />
+        );
+      })}
+      <Stamp
+        geometry={fenceGeometry()}
+        material={plain("#6e5540")}
+        count={fence.length}
+        cast={false}
+        place={(i, m) => {
+          const f = fence[i];
+          m.compose(new THREE.Vector3(f.x, terrainHeight(f.x, f.z), f.z), yawQ(f.yaw), new THREE.Vector3(f.length / FENCE, 1, 1));
+        }}
+      />
+    </>
+  );
+}
+
+// One fence section along x: a post at each end and two rails.
+function fenceGeometry() {
+  return once("fence", () =>
+    mergeGeometries([
+      new THREE.BoxGeometry(0.22, 1.5, 0.22).translate(-FENCE / 2 + 0.11, 0.75, 0),
+      new THREE.BoxGeometry(0.22, 1.5, 0.22).translate(FENCE / 2 - 0.11, 0.75, 0),
+      new THREE.BoxGeometry(FENCE, 0.12, 0.08).translate(0, 1.15, 0),
+      new THREE.BoxGeometry(FENCE, 0.12, 0.08).translate(0, 0.6, 0),
+    ])
+  );
+}
+
 // ── Trees ──────────────────────────────────────────────────────────────────
 
-const LEAVES = ["#76803f", "#5e6f38", "#92914a", "#4f6035", "#a69a50"];
+const LEAVES = ["#5f8a3a", "#4a7232", "#7c9c45", "#3d6030", "#6c8d3c"];
 
 export function Trees({ trees, woods }) {
   const town = useTown();

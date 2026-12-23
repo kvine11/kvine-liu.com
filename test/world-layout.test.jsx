@@ -17,6 +17,21 @@ describe("the woods", () => {
   });
 });
 
+describe("the farms", () => {
+  const far = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
+  it("stand outside the walls, off the road to the gate and clear of the start", () => {
+    expect(world.farms.length).toBeGreaterThan(8);
+    for (const { position, buildings } of world.farms) {
+      expect(radiusOf(position)).toBeGreaterThan(WALL.radii[0] + 40);
+      expect(far(position, world.start.position)).toBeGreaterThan(60);
+      expect(buildings.length).toBeGreaterThanOrEqual(2);
+    }
+  });
+  it("keep the woods out of their yards", () => {
+    for (const f of world.farms) for (const t of world.woods) expect(far(f.position, t.position)).toBeGreaterThan(f.yard);
+  });
+});
+
 describe("cameraFloor", () => {
   it("keeps the camera above a wall and its walk, and lets it down in the streets", () => {
     for (const R of WALL.radii)

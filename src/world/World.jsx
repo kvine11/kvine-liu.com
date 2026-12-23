@@ -6,7 +6,7 @@ import { bands } from "../data/site";
 import { cameraFloor, fovFor, layoutWorld, liftSign, ringOf } from "./layout";
 import { hopPosition, padOf, planTravel, stepStop } from "./travel";
 import { PALETTE } from "./palette";
-import { Board, Houses, Keep, Land, Landmark, Titans, Trees, Walls } from "./Scene";
+import { Board, Farms, Houses, Keep, Land, Landmark, Titans, Trees, Walls } from "./Scene";
 import { SkyAndLight } from "./Sky";
 import { Rain, Weather } from "./Rain";
 import Life from "./Life";
@@ -191,11 +191,12 @@ export default function World({ target, reducedMotion, onFail, onList, onReady, 
             gl.domElement.addEventListener("webglcontextlost", lost);
           }}
         >
-          <SkyAndLight />
+          <SkyAndLight still={reducedMotion} />
           <Land />
           <Walls rings={world.rings} />
           <Houses houses={world.houses} />
           <Trees trees={world.filler} woods={world.woods} />
+          <Farms farms={world.farms} />
           <Keep />
           <Life world={world} light={touch} />
           <Weather card={card} still={reducedMotion} />
@@ -206,7 +207,7 @@ export default function World({ target, reducedMotion, onFail, onList, onReady, 
             <Landmark key={l.slug} landmark={l} index={i} />
           ))}
           <Rig world={world} sim={sim} still={reducedMotion} onReady={onReady} onFail={onFail} onArrive={arrive} onRing={setRing} />
-          <Markers markers={markers} ring={ring} sim={sim} onPick={travelTo} />
+          <Markers markers={markers} ring={ring} sim={sim} onPick={travelTo} dim={card !== null} />
           <Ink light={touch} quality={quality} />
         </Canvas>
         {/* A soft vignette, like a painted frame's falloff. */}
@@ -350,7 +351,9 @@ function clearOf(sim) {
   };
 }
 
-const Markers = memo(function Markers({ markers, ring, sim, onPick }) {
+// Signs name places in the scene, so they are printed notices, not glass;
+// they step back while a card is open over them.
+const Markers = memo(function Markers({ markers, ring, sim, onPick, dim }) {
   const place = useMemo(() => clearOf(sim), [sim]);
   const here = ring === "field" ? -1 : ring;
   return markers.map((m) => {
@@ -363,9 +366,9 @@ const Markers = memo(function Markers({ markers, ring, sim, onPick }) {
           aria-hidden="true"
           onPointerDown={(e) => e.stopPropagation()}
           onClick={() => onPick(m.id)}
-          className="group flex cursor-pointer flex-col items-center"
+          className={`${dim ? "opacity-40" : ""} group flex cursor-pointer flex-col items-center transition-opacity duration-200 ease-out`}
         >
-          <span className="glass flex items-center gap-2 py-1.5 pr-4 pl-3 transition-opacity duration-200 ease-out group-hover:opacity-0">
+          <span className="sign flex items-center gap-2 py-1.5 pr-4 pl-3 transition-opacity duration-200 ease-out group-hover:opacity-0">
             <Crest ring={m.ring} />
             <span className="font-title text-[19px] leading-6 font-medium whitespace-nowrap text-ink">{m.label}</span>
           </span>
