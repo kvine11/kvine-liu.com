@@ -1,5 +1,6 @@
 import { navLinks } from "../data/site";
 import { UNDERLINE } from "../lib/styles";
+import ScoutMark from "./ScoutMark";
 
 // The ::after strip pads the tap target to 44px tall without moving the text
 // or stretching the focus ring. On a phone the links wrap to two rows, so it
@@ -10,6 +11,15 @@ export default function NavBar({ webgl = false, onEnterWorld }) {
   // Glass, since it floats over the scene: its text is ink only (glass-card).
   return (
     <nav className="glass glass-card fixed top-4 left-1/2 z-40 flex w-max max-w-[calc(100vw-24px)] -translate-x-1/2 flex-wrap items-center justify-center gap-x-5 gap-y-3 px-5 py-2.5">
+      {/* The scout: back to the hero, About Kevin. Its ::after pads the target to 44px. */}
+      <a
+        href="#top"
+        aria-label="Home: about Kevin"
+        title="Home"
+        className="relative -my-1 -ml-1 block transition-transform duration-150 ease-out after:absolute after:-inset-2 hover:-translate-y-0.5"
+      >
+        <ScoutMark />
+      </a>
       {navLinks.map((link) => (
         <a key={link.href} href={link.href} className={ITEM}>
           {link.label}

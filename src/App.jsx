@@ -21,7 +21,6 @@ function initialState() {
     search: window.location.search,
     hash: window.location.hash,
     webgl,
-    reducedMotion,
     slugs,
     sections,
   });

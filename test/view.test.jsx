@@ -15,9 +15,9 @@ const world = (target = null) => ({ view: "world", scrollTo: null, target });
 
 // One case per row of the PRD §7.3 table, in each of its three columns.
 describe("resolveView", () => {
-  it("/ opens the world only on a capable device", () => {
+  it("/ opens the world wherever WebGL works, reduced motion included", () => {
     expect(at(capable, "")).toEqual(world());
-    expect(at(reduced, "")).toEqual(list());
+    expect(at(reduced, "")).toEqual(world());
     expect(at(noGL, "")).toEqual(list());
   });
 

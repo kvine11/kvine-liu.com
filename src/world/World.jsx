@@ -16,6 +16,7 @@ import { puff } from "./textures";
 import Card from "./Card";
 import Crest from "../components/Crest";
 import Icon from "../components/Icon";
+import ScoutMark from "../components/ScoutMark";
 import { KEYCAP } from "../lib/styles";
 import Ink from "./Ink";
 
@@ -209,6 +210,16 @@ export default function World({ target, reducedMotion, onFail, onList, onReady, 
         />
       </div>
 
+      {/* The scout: home to the notice board, About Kevin. */}
+      <button
+        type="button"
+        onClick={() => travelTo("board")}
+        aria-label="Home: about Kevin"
+        title="Home"
+        className="glass absolute top-4 left-4 z-10 grid h-11 w-11 cursor-pointer place-items-center rounded-full transition-transform duration-150 ease-out hover:-translate-y-0.5"
+      >
+        <ScoutMark />
+      </button>
       <Places world={world} here={here} open={placesOpen} onOpen={setPlacesOpen} onPick={travelTo} />
 
       <div className="absolute inset-x-3 bottom-3 z-10 flex items-center justify-center md:bottom-4">
@@ -249,7 +260,7 @@ function Places({ world, here, open, onOpen, onPick }) {
   ];
   return (
     <div
-      className="absolute top-4 right-4 z-10 md:right-auto md:left-4"
+      className="absolute top-4 right-4 z-10 md:right-auto md:left-17"
       onPointerEnter={(e) => {
         if (e.pointerType !== "mouse") return;
         setByMouse(true);

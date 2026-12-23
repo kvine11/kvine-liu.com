@@ -125,7 +125,7 @@ figure of Kevin:
 | Decision | Choice |
 |---|---|
 | Format | A 3D world toured by guided travel. The original site's layout survives only as the list view |
-| First view | Capable devices open the **world**, behind a short loading screen. The list opens first without capable WebGL, with reduced motion, with `?list`, or if the world fails to load (§7) |
+| First view | Capable devices open the **world**, behind a short loading screen. The list opens first without capable WebGL, with `?list`, or if the world fails to load (§7). With reduced motion the world opens still (Kevin, 2026-12-23) |
 | Movement | **Guided only** (decided 2026-12-21). A sidebar lists every activity; picking one, or clicking its sign, swings the character there. Previous / Next (buttons and ← →) step through them in order. Drag to look around. No WASD, jumping or free grapple physics |
 | Landing on a landmark | A **modal** info card opens on arrival. No mini-games |
 | List view | Always reachable through "Skip to list". Keeps the nav bar |
@@ -425,7 +425,7 @@ Read once in `App`, in a `useState` initializer (so the first render already sho
 
 | URL | Capable device | Reduced motion | No WebGL |
 |---|---|---|---|
-| `/` | World (loading screen first) | List, at the top | List, at the top |
+| `/` | World (loading screen first) | World, still | List, at the top |
 | `/?list` (wins over `?world`), with or without a hash | List, at the hash if it matches, else the top | The same | The same |
 | `/#<band id>` or `/#contact` | List, at that section | The same | The same |
 | `/#<slug>` | List, at that entry | The same | The same |
@@ -568,7 +568,7 @@ src/world/travel.js
 
 - The list view is the accessible version. The canvas and the marker container are `aria-hidden`.
 - "Skip to list" is the first focusable element in world mode, including on the loading screen.
-- Reduced motion: the list opens first. In the world, travel is a jump cut, the camera has no
+- Reduced motion: the world still opens first. Travel is a jump cut, the camera has no
   bob or roll, and all ambient motion (sky, smoke, wind, light) holds still. `Reveal` doesn't move.
 - The card is a native modal dialog (§5.4).
 - Text on cards and markers uses the existing pairs on parchment: ink 10.2:1, nav 6.8:1,

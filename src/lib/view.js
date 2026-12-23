@@ -4,7 +4,7 @@
 // Returns { view: "world" | "list", scrollTo, target }:
 //   scrollTo — a known id the list should scroll to, or null
 //   target   — an entry slug the world should open at, or null
-export function resolveView({ search, hash, webgl, reducedMotion, slugs, sections }) {
+export function resolveView({ search, hash, webgl, slugs, sections }) {
   const params = new URLSearchParams(search);
   const raw = hash.replace(/^#/, "");
   const id = safeDecode(raw);
@@ -14,11 +14,13 @@ export function resolveView({ search, hash, webgl, reducedMotion, slugs, section
   const list = { view: "list", scrollTo: known, target: null };
   if (params.has("list")) return list;
   if (params.has("world")) {
-    // An explicit request wins over reduced motion, never over missing WebGL.
+    // Never over missing WebGL.
     return webgl ? { view: "world", scrollTo: null, target: isSlug ? id : null } : list;
   }
   if (raw) return list;
-  return webgl && !reducedMotion ? { view: "world", scrollTo: null, target: null } : list;
+  // The world is the default wherever WebGL works. With reduced motion it
+  // opens still (the scout cuts between places instead of swinging).
+  return webgl ? { view: "world", scrollTo: null, target: null } : list;
 }
 
 function safeDecode(value) {
