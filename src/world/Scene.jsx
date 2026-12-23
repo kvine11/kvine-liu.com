@@ -11,7 +11,7 @@ import { useTown } from "./models";
 import { toon } from "./paint";
 import { PALETTE } from "./palette";
 import { THEMES } from "./themes";
-import { cobbles, fbm, lettering, repeated, stone, tiles } from "./textures";
+import { cobbles, fbm, lettering, repeated, stone, stoneNormal, tiles, tilesNormal } from "./textures";
 
 const memo = new Map();
 const once = (key, make) => {
@@ -21,15 +21,18 @@ const once = (key, make) => {
 
 const stoneMat = (rx, ry, tint = "#ffffff") =>
   once(`stone-${rx.toFixed(2)}-${ry.toFixed(2)}-${tint}`, () =>
-    toon({ color: tint, map: repeated(stone(), rx, ry), look: "streak", mottle: 0.12, side: THREE.DoubleSide })
+    toon({ color: tint, map: repeated(stone(), rx, ry), normalMap: repeated(stoneNormal(), rx, ry), normalScale: RELIEF, look: "streak", mottle: 0.12, side: THREE.DoubleSide })
   );
+// How strongly the painted relief catches the light.
+const RELIEF = new THREE.Vector2(1, 1);
+const TILE_RELIEF = new THREE.Vector2(0.8, 0.8);
 const plain = (color, extra = {}) =>
   once(`plain-${color}-${JSON.stringify(extra)}`, () => toon({ color, mottle: 0.2, ...extra }));
 
 // What the models' material slots become in the scene.
 const SLOTS = {
   body: () => once("body", () => toon({ vertexColors: true, mottle: 0.3, side: THREE.DoubleSide })),
-  roof: () => once("roof", () => toon({ vertexColors: true, map: tiles(), mottle: 0.5, side: THREE.DoubleSide })),
+  roof: () => once("roof", () => toon({ vertexColors: true, map: tiles(), normalMap: tilesNormal(), normalScale: TILE_RELIEF, mottle: 0.5, side: THREE.DoubleSide })),
   glass: () => once("glass", () => toon({ vertexColors: true, look: "glass" })),
   leaf: () => once("leaf", () => toon({ vertexColors: true, motion: "sway", mottle: 0.35, side: THREE.DoubleSide })),
 };
@@ -276,7 +279,7 @@ function WallWalk({ rings }) {
   const post = useMemo(() => new THREE.BoxGeometry(0.28, 4.3, 0.28).translate(0, 2.15, 0), []);
   return (
     <>
-      <mesh geometry={roof} material={once("walk-roof", () => toon({ color: "#96604c", map: repeated(tiles(), 1, 1), mottle: 0.5, side: THREE.DoubleSide }))} castShadow receiveShadow />
+      <mesh geometry={roof} material={once("walk-roof", () => toon({ color: "#96604c", map: repeated(tiles(), 1, 1), normalMap: repeated(tilesNormal(), 1, 1), normalScale: TILE_RELIEF, mottle: 0.5, side: THREE.DoubleSide }))} castShadow receiveShadow />
       <mesh geometry={wood} material={plain("#77604c", { side: THREE.DoubleSide })} receiveShadow />
       <Stamp
         geometry={post}
@@ -526,7 +529,7 @@ export function Landmark({ landmark, index }) {
   const s = pad.halfSize * 2;
   const theme = THEMES[landmark.slug];
   const banner = theme?.color ?? PALETTE.banners[index % PALETTE.banners.length];
-  const roof = once(`roof-${model}`, () => toon({ vertexColors: true, color: ROOF_OF[model], map: tiles(), mottle: 0.5, side: THREE.DoubleSide }));
+  const roof = once(`roof-${model}`, () => toon({ vertexColors: true, color: ROOF_OF[model], map: tiles(), normalMap: tilesNormal(), normalScale: TILE_RELIEF, mottle: 0.5, side: THREE.DoubleSide }));
   return (
     <group position={[position[0], 0, position[2]]}>
       <Model model={town[model]} materials={{ roof }} />
@@ -579,7 +582,7 @@ function SetPiece({ landmark: { slug, position, pad, view }, panels }) {
 // The keep at the centre of the town, tall enough to see over every wall.
 export function Keep() {
   const town = useTown();
-  const roof = once("roof-keep", () => toon({ vertexColors: true, map: tiles(), mottle: 0.4, side: THREE.DoubleSide }));
+  const roof = once("roof-keep", () => toon({ vertexColors: true, map: tiles(), normalMap: tilesNormal(), normalScale: TILE_RELIEF, mottle: 0.4, side: THREE.DoubleSide }));
   return (
     <group position={KEEP.position}>
       <Model model={town.keep} materials={{ roof }} />
@@ -592,7 +595,7 @@ export function Keep() {
 
 export function Board({ board }) {
   const town = useTown();
-  const roof = once("roof-board", () => toon({ vertexColors: true, color: "#b57a64", map: tiles(), side: THREE.DoubleSide }));
+  const roof = once("roof-board", () => toon({ vertexColors: true, color: "#b57a64", map: tiles(), normalMap: tilesNormal(), normalScale: TILE_RELIEF, side: THREE.DoubleSide }));
   return (
     <group position={[board.position[0], 0, board.position[2]]}>
       <Model model={town.board} materials={{ roof }} />
