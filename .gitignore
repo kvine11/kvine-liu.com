@@ -5,3 +5,8 @@ dist
 .claude/*
 !.claude/launch.json
 CLAUDE.local.md
+.DS_Store
+photos/
+docs/moodboard/
+# Other people's artwork, for reference only
+docs/portfolio inspo/

@@ -11,20 +11,22 @@
 
 ## Running
 
-- `npm test` runs the suite once. This is what CI runs (`.github/workflows/test.yml`).
+- `npm test` runs the suite once. CI runs it, then `npm run build` (`.github/workflows/test.yml`).
 - `npx vitest` runs it in watch mode.
 
 ## Layers
 
-- **Unit:** one component's behavior, with props built inside the test. See `test/ProjectEntry.test.jsx` and `test/ThemeToggle.test.jsx`.
-- **Integration:** a composed section rendered with fixture data mocked in for `src/data/site.js`. See `test/Projects.test.jsx`. Mock the data module so a test pins a rule (numbering, link shapes) rather than today's copy.
-- **Smoke:** `npm run build` has to succeed. There is no server to smoke-test.
+- **Unit:** one component's behavior, with props built inside the test. See `test/ProjectEntry.test.jsx` and `test/years.test.jsx`.
+- **Integration:** a composed section rendered with fixture data mocked in for `src/data/site.js`. See `test/Descent.test.jsx` (fixture in `test/fixtures/bands.js`). Mock the data module so a test pins a rule (numbering, link shapes) rather than today's copy.
+- **Page:** `test/App.test.jsx` renders the whole page with the real data and checks that every entry and moment is in the DOM on first render, and that every nav link lands on a section.
+- **Data and scripts (node environment):** files that start with `// @vitest-environment node`. `test/site-data.test.jsx` checks the real `site.js`, `photos.json` and the generated WebPs against each other (alt text, both widths, no metadata, no orphans, nothing from `photos/` or `docs/moodboard/` served). `test/photos.test.jsx` runs `scripts/photos.mjs`'s `run()` on fixtures generated into a temp directory.
+- **Smoke:** `npm run build` has to succeed. CI runs it after `npm test`. There is no server to smoke-test.
 - **E2E:** none. Visual and interaction checks run through `/design-review` and `/qa` against `npm run dev`.
 
 ## Conventions
 
-- Tests live in `test/`, named `<Component>.test.jsx`, and import from `../src/...`.
+- Tests live in `test/` and import from `../src/...`. Component tests are named `<Component>.test.jsx`; data and script tests are named after what they check (`site-data`, `photos`). Every test file ends in `.test.jsx`, because that's the include glob in `vite.config.js`.
 - Import `describe`, `it`, `expect` and `vi` from `vitest` explicitly. Globals are off.
-- Call `cleanup` in `afterEach`, and reset anything a test put on `document` or in `localStorage`.
+- Call `cleanup` in `afterEach`, and reset anything a test put on `document`. Script tests clean up their temp directory.
 - Query by role and accessible name first and by text second. Never query by class name: classes are design, and a design change shouldn't break a test.
-- Test what the page promises (which entry shape gets which links, how entries are numbered, that the theme choice persists), not how it's styled.
+- Test what the page promises (which entry shape gets which links, how entries are numbered, what the Now line names), not how it's styled.

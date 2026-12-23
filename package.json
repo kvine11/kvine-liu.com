@@ -6,7 +6,10 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "format": "prettier --write \"**/*.{js,jsx,css,html}\""
+    "format": "prettier --write \"**/*.{js,jsx,css,html}\"",
+    "photos": "node scripts/photos.mjs",
+    "models": "blender -b --python-exit-code 1 -P scripts/world-models.py && npx -y @gltf-transform/cli@4 meshopt src/world/models/town.glb src/world/models/town.glb",
+    "size": "node scripts/bundle-size.mjs"
   },
   "keywords": [],
   "author": "",
@@ -19,13 +22,17 @@
     "@vitejs/plugin-react": "^6.1.0",
     "jsdom": "^30.0.1",
     "prettier": "^3.9.3",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.3.3",
     "vite": "^8.2.2",
     "vitest": "^5.0.0"
   },
   "dependencies": {
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
     "react": "^19.2.8",
-    "react-dom": "^19.2.8"
+    "react-dom": "^19.2.8",
+    "three": "^0.188.0"
   },
   "private": true,
   "type": "module"

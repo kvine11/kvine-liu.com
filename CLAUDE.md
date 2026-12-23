@@ -6,19 +6,34 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Kevin Liu's personal portfolio — a single-page site built with **React and Tailwind CSS**. It is a static front end: no backend, no API, no data fetching.
 
-The current direction (as of the September 2026 redesign) departs from the earlier "Portfolio Redesign" Claude Design project entirely — 3a "Live ground" and the artboards before it (2a Minimalist, 1a Press, 1b Terminal, 1c Gallery) are all superseded. The site is a deliberately minimal, text-first, neutral direction with exactly one accent (an ink blue, links only) and no logo/graphic marks. Ambient motion came back in the live-ground pass — narrowly, on ink only. The November 2026 unslop pass moved labels and headings to sentence case, body copy to weight 400, all spacing onto a 4px grid, and added the link accent. See "Design System" and "The Ground" below for the current rules.
+**The current direction is "The Walls"** (December 2026), specified in `docs/portfolio-revamp-prd.md`. Read that PRD before any design change. It replaces the minimal text-only direction entirely: the site becomes a painted world inspired by a walled-city anime setting, with three stone walls that each hold one section and a small original soldier who swings between them. The PRD's §3 IP guardrails are non-negotiable: nothing from the show (characters, emblems, logo, frames, in-world names) and nothing from `docs/moodboard/` is ever shipped or traced.
+
+It's delivered in three phases (PRD §11). **P1 (content baseline) is built**: the three walls, the Organizations section with photos, the new palette, Cinzel inscriptions, underlined links, and the theme switch removed. The walls are flat `stone` and the page is plain parchment until P2 paints the scene. P2 (painted scene) and P3 (motion: parallax, dusk, the swinging soldier) are not built yet.
 
 ## Project Structure
 
-- `index.html` — the Vite entry shell only. It holds `<div id="root">`, the Google Fonts link, the two favicon links, and the inline theme script. Don't add page markup here. The theme script is the one deliberate exception and has to stay inline and first: anything deferred resolves after first paint, which means a cream-mode reload flashes the dark ground.
+- `index.html` — the Vite entry shell only: `<div id="root">`, the Google Fonts link (Instrument Serif, Inter), and the two favicon links. Don't add page markup here. The old inline theme script is gone with the switch.
 - `src/main.jsx` — mounts `<App />`.
-- `src/App.jsx` — page composition and the 840px container.
-- `src/index.css` — Tailwind import, the `@theme` block that registers the design tokens (a true-neutral grayscale system — see "Design System" below), and the ground animation layer (`.ground-drift`, `.ground-cursor`, `.ground-grain` plus their keyframes). Those live in CSS rather than as utilities because they're multi-stop gradients and keyframes.
-- `src/components/` — `Ground` (the three-layer live backdrop), `NavBar`, `ThemeToggle`, `Hero`, `Projects`, `BandHeading`, `ProjectEntry`, `PlaceholderEntry`, `Contact`, `Eyebrow`, `FadingRule`, `Reveal` (scroll-in fade/lift, used by `Projects` and `Contact`).
-- `src/lib/years.js` — `parseYears` ("2024 — 2026", "2026 — Present", "2025") and `nowTitles`, which the hero uses for its "Now" line.
-- `src/data/site.js` — **all page copy and links.** Editing the site's content means editing this file, not the components. `bands` is designed to grow: add an entry with `title`/`year`/`meta`/`description`/`tags` (and optionally `href` or `links`) to either band and it renders automatically, no component changes needed. Numbering is derived from position, so inserting an entry never means renumbering the ones after it.
-- `public/favicon.svg` and `public/apple-touch-icon.png` — the tab icon: a **"K" monogram**, ink (`#f4f4f4`) strokes on a rounded ground tile (`#0f0f0f`), drawn as three paths so it needs no webfont. The tile is dark in both themes on purpose — a browser tab sits in the *browser's* chrome, not the site's, and one dark tile reads on light and dark chrome alike, so there's no second variant to keep in sync. This is not a break from "no logo, no graphic marks": like the theme switch, a letterform is a wordmark rather than a picture, and a tab icon is required chrome — the alternative isn't "nothing", it's the browser's default globe. The PNG is the same art at 180px for iOS home screens; re-render it from the SVG (`qlmanage -t -s 180`) if the mark ever changes.
-- `public/assets/` — static assets, served from the site root (`/assets/...`). Holds `bbq-ink.svg`, currently **unreferenced** — the current direction is text-only, no logo. Left in place rather than deleted in case a future direction brings a graphic mark back. Note this shares a name with Vite's own output dir, so a build lands both `bbq-ink.svg` and the hashed bundles in `dist/assets/` — harmless, since bundle names are content-hashed and can't collide.
+- `src/App.jsx` — page composition inside `Ground`: NavBar (a floating glass pill), `<main>` (Hero, Descent). Contact is a glass card inside the hero. The map fills the screen behind everything.
+- `src/index.css` — Tailwind import, the `@theme` tokens, the `.inscription` text-shadow and the `.ground-grain` layer.
+- `src/components/`:
+  - `Ground` — the stacking context: fixed `aria-hidden` layers at `z-0` (today only the grain), content at `z-10`. P2 adds the scene planes here; P3 adds the soldier.
+  - `TownMap` — the list's bird's-eye map (fixed, `aria-hidden`): the walled town from above, drawn from `layoutWorld` (fields, woods, houses, the three walls, an emblem per landmark from `Landmarks.jsx`). `useCamera` (`src/lib/`) flies over it with scroll, stop to stop (`STOPS` in `src/lib/route.js`: overview, each landmark), and fades each stop's card in and out; with reduced motion it cuts between stops and every card stays shown.
+  - `Descent` — the list's expedition, outer wall to centre: one stop per entry, a glass card beside its landmark. A wall has no stop of its own: its name hangs on parchment banners along it on the map (`Banners` in `TownMap`), and its `<h2>` is screen-reader only. It renders `TownMap`. Design: `docs/designs/list-revamp.md`.
+  - `ListEntry` — one entry in the list: a stamp column (number, year, meta) beside the title, description, visible skills, moments and links. The world's cards use `ProjectEntry`; the two copy the same link rules.
+  - `Roster` — every entry on the first screen, one column per wall, each a link to its entry.
+  - `ProjectEntry` — one entry: number, title + year, meta, description, tags, moments, links. Everything after the title is optional.
+  - `Moments` — an entry's moments: an `<h4>` each, optional caption (which makes it a full-width section of the project's story), optional embedded slide deck, optional photos or clips. Both views render it.
+  - `Showcase` — BruinPlan and Job Agent as mini models of themselves (`model: "graph"` or `"board"` in `site.js`): the entry's four moments are tabs in the drawing (linked course tiles, or board columns a posting slides across), and picking one plays its animation once and shows its text and media. The first moment is the overview, so there's no `description`. Both views render it in place of `Moments`.
+  - `NavBar`, `Hero`, `Contact`, `PlaceholderEntry`, `Eyebrow`, `FadingRule`.
+  - `ScoutMark` — the way home, in both views: the scout drawn small (hair, the forest cloak, the "K" badge). It leads the list's nav (a link to `#top`) and sits top-left in the world (it swings you to the notice board, About Kevin), with Places beside it. Our own character; nothing from the show.
+- `src/lib/styles.js` — the class strings several components share: `WIDE` (the list's parchment column), `UNDERLINE` (the link underline) and `KEYCAP`.
+- `src/data/site.js` — **all page copy and links.** Editing the site's content means editing this file, not the components.
+- `src/data/photos.json` — **generated** by `npm run photos`: each photo key's upright `{ width, height }`. Committed; never edit by hand.
+- `scripts/photos.mjs` — the photo pipeline (see "Photos").
+- `public/assets/orgs/` — **generated** WebPs, committed. `public/favicon.svg` and `public/apple-touch-icon.png` — the "K" monogram tab icon, dark tile in all cases (a tab sits in the browser's chrome, not the site's). Re-render the PNG from the SVG (`qlmanage -t -s 180`) if the mark changes.
+- `photos/` — the photo **originals**. Git-ignored, never served. Kevin keeps a backup outside the repo.
+- `docs/portfolio-revamp-prd.md` — the PRD. `docs/moodboard/` — mood reference images, git-ignored, never shipped.
 
 ## Commands
 
@@ -26,100 +41,87 @@ The current direction (as of the September 2026 redesign) departs from the earli
 - `npm run build` — static production build into `dist/`.
 - `npm run preview` — serve the built output.
 - `npm test` — run the Vitest suite once (see "Testing").
+- `npm run photos` — turn `photos/` originals into `public/assets/orgs/<key>-{800,1600}.webp` and update `src/data/photos.json`. Exits non-zero if any original is under 1600px wide.
+- `npm run models` — rebuild the 3D world's models (`src/world/models/town.glb`) from `scripts/world-models.py`. Needs Blender (`brew install --cask blender`); the first run downloads the glTF compressor through npx. The output is committed, so only run it after editing the script. The clouds are a separate render: `blender -b -P scripts/world-models.py -- clouds <folder>`, then packed by hand into `clouds.webp` (2 × 3 cells).
 - `npm run format` — Prettier over `js/jsx/css/html`.
 
 ## Design System
 
-The tokens in `src/index.css` are a true-neutral grayscale system plus **one accent, used only on links** — and no warm cast. The ground ran warm for a while (`#151310` under `#f6f4ef`, a brown-black under a warm off-white); the wide-tracked band headings and the outlined tag chips both read colder than that, which is what made the pairing feel off. It is now `#0f0f0f` / `#f4f4f4`, neutral on both ends, so grain and drift are the only things breaking up the field. The one deliberate exception is cream mode, which is warm on purpose (see "Theme"). Hierarchy comes from `ink` at a few opacities plus type size and spacing; the accent marks what you can click.
+Tokens live in `src/index.css`; the reasoning is PRD §6. Token names kept their roles through the redesign; only their values changed.
 
-- **Take colors, fonts and radii from the tokens** (`text-ink`, `bg-bg`, `border-divider`, `rounded-md`). Don't hard-code a hex a token already carries.
-- **Spacing sits on a 4px grid** — Tailwind steps, not `gap-[16.8px]`-style one-offs. Two exceptions: the `pt-2.5` nudge that lines an entry number up with its title, and the `::after` insets that pad tap targets to 44px.
-- **Three text roles, as tokens:** `text-ink` (titles, headings, link labels), `text-nav` (secondary: section links, the bio, descriptions, tag text, the greeting), `text-label` (muted: entry numbers, years, meta lines, the eyebrow, "Say hi"). The alphas differ per theme — nav 72% / 74%, label 48% / 65% on dark / cream — because `ink/48` reads about 3:1 on cream. Don't add new `text-ink/NN` steps for text; pick a role.
-- **One accent, `--color-accent`** — `#8aa9e8` on dark, `#2b4a9a` on cream (fountain-pen ink; both clear 4.5:1). It's used only on links: the ↗ arrows, the hover colour of a linked title or link-row label, and the contact-link underline on hover. Never on surfaces, tags, labels or headings. If something else seems to want a colour, it doesn't.
-- **Rules fade to transparent** over 48px at each end — that's the `FadingRule` component. Use it rather than a plain border for freestanding rules (this survived the redesign; it wasn't part of what read as generic).
-- **Weights are 400, never bolder than 500.** Hierarchy is size and colour, not weight. The h1 is two spans in one heading — a quiet greeting at `clamp(18px,3.6vw,26px)` / `text-nav` sitting over the name at `clamp(46px,9vw,72px)` / `-0.04em`, both weight 400. Body copy is weight 400 (300 read thin and grey on the dark ground). The name used to run to 92px and did all the talking, which left no room for anything to precede it; it came down so the greeting could sit above it and still clear the 36px band headings.
-- **Sentence case everywhere.** Band headings are `Projects` / `Research` at `clamp(28px,6vw,36px)`, weight 400, `-0.03em`. Small labels are never uppercase and never letter-spaced; negative tracking is for large display text only.
-- **Tags are outlined chips**, not a dot-separated line: `rounded-md`, `border-ink/16`, `bg-ink/5`, `text-nav`, mono 12px, sentence case. They aren't clickable, so they have no hover state. The old reasoning against chips — that one would be the only "accent" in the system — still holds for a _colored_ chip, which is why the box is a neutral outline. If they need more presence, raise the fill; don't reach for a hue.
-- **Two link shapes, and an entry picks one.** `href` on the entry means the entry _is_ the thing: the title becomes the link and the arrow rides beside it, because a single destination doesn't need a labelled row restating the title (Calorie Tracker, ARIA). `links` means the entry collects several destinations that each need a year and label of their own (FRC's three seasons). An entry with neither ends after its tags. Don't give a single-destination entry a `links` array just for symmetry — the whole point is that the two read differently.
-- **One hover gesture, everywhere something is clickable:** the label turns `text-accent` and the accent ↗ nudges 2px up-right, over 150ms `ease-out`. On an FRC link row the year also goes `text-label` → `text-ink`. Nothing indents or resizes on hover — only colour and transform transition, never padding or width. A linked title and a link row are the same gesture; don't give one its own motion.
-- **The hero's "Now" line is derived, not written.** It lists every entry whose `year` runs to "Present" (mono 12px, "Now" in `text-label`, titles in `text-ink`), and disappears when nothing is ongoing. To change it, change the entries' years in `site.js`, never the hero.
-- **Years live on the entry, at the right of the title row** — every entry carries a `year` (mono, 11px, `+0.16em`, `text-label`), a single year or a range ("2024 — 2026"). Band headings carry no year range; they used to, and the per-entry year replaced it so dates read the same way everywhere regardless of what else an entry has. Don't put a year back in `meta` or on a band heading.
-- **The `meta` line** (mono 12px, sentence case, `text-label`) under the title holds context: org · role, two slots. It's what lets an entry stand with no links at all, which is the normal case in the research band. It's omitted when there's no org to name — a personal project doesn't say "Personal Project", because the band already says that (Calorie Tracker). Don't add a third slot — where a fact doesn't fit, swap it against the one it beats (UTD dropped "TAST STEM-BRIDGE" to carry "Advised by Prof. Yanwen Xu").
-- **The meta line is a label face, so keep prose out of it.** It holds categorical facts — institutions, roles, years, results. A person's name set in small mono reads as a database field and is genuinely hard to pick out of the surrounding label; if something reads as a sentence rather than a tag, it belongs in the description instead. The advisor is the deliberate exception, kept in the line because it's a credential.
-- **Two typefaces, by role.** Schibsted Grotesk (`font-sans`) for everything readable, including the band headings; JetBrains Mono (`font-mono`, 12px, `tabular-nums` on numbers) for the small labels only — eyebrow, entry numbers, entry and link years, `meta` context lines, tag chips, "Say hi", "In progress". This is a utility/caption face, not decoration, which is why it survived the move to text-only.
-- **No logo, no graphic marks.** The FRC/BBQ mark that used to sit in the Projects entry is gone — text only. See "The BBQ Logo" below if that ever changes.
-- Keyboard focus is a 2px `ink` ring, set once in `index.css`. Don't restyle it per component. (Not an accent-color decision — focus indication is a functional state, not branding, so it stays ink rather than taking the link accent.)
-
-## Theme
-
-Two grounds, one system. Dark is the default; cream is `:root[data-theme="light"]` overriding the same three tokens in `index.css`. **It is not a second palette** — still ink-on-ground at varying alpha, and every `ink/NN` in the codebase works unchanged in both. The only per-theme values are the `label` and `nav` alphas, which carry more ink on cream so small text clears 4.5:1, and the accent, which darkens on cream for the same reason. Adding a colour for one mode would break both.
-
-- **Resolution order:** stored choice → `prefers-color-scheme` → dark. The inline script in `index.html` settles this before first paint; `ThemeToggle` only reads what it decided and writes back to `localStorage` (wrapped in try/catch — private browsing just means the choice isn't remembered).
-- **The toggle is a switch, not a pictogram** — a 26×14 track with a knob, built from ink at two alphas and `rounded-full`. That distinction is what keeps it inside the no-graphic-marks rule: a sun/moon glyph would be an image standing in for a word, and the only one on the site; a track and a knob aren't a picture of anything, they're a control showing its own position. Which is also why it carries no visible label. Semantics are `role="switch"` + `aria-checked` with `aria-label="Cream mode"` — it's a two-state control, and cream mode is a thing that is either on or off.
-- **What genuinely inverts is what the ground is _doing_.** In cream the drift pools lighten toward white rather than darkening — a pool of ink drifting across pale paper reads as a stain. One low ink pool stays for depth.
-- **Grain has to switch to `multiply` on cream.** Screened over pale ground it washes out entirely, and the texture is the whole reason the ground reads as material rather than a gradient.
-- **Cream is warm on purpose.** `#e9e4d9` under `#1b1917` is a paper tone, and it's why the switch is called "Cream mode". The no-warm-cast rule in "Design System" is about the dark ground; it doesn't reach cream. Don't flatten cream to a neutral gray, and don't carry its warmth into dark. Design detectors flag cream grounds as an AI-default look (`[cream-palette]`); that was reviewed on 2026-09-12 and kept.
+- **Take colours, fonts and radii from the tokens** (`text-ink`, `bg-bg`, `bg-stone`, `border-divider`, `rounded-md`). Don't hard-code a hex a token already carries.
+- **Palette** (sampled from the moodboard): `ink` charcoal `#3e3535`, `nav` `#5c4f4a`, `label` leather `#6e5540`, `accent` forest `#283f23`, `bg` parchment `#ffebd0`, `stone` `#d5c6b1`, `divider` leather at 30%. Sky blue, sunset amber, roof red and meadow green are scene-only colours (P2) and never carry text. `color-scheme: light`.
+- **Text never sits on the sky, the scene or the textured wall face.** It sits on parchment (`WIDE` and `.dispatch` panels; the ring plan has its own panel for its caption) or on glass. `label` on stone is 4.1:1 and fails AA for small text. Contrast table: PRD §6.3.
+- **Three text roles:** `text-ink` (titles, headings, link labels), `text-nav` (bio, descriptions, tag text, greeting), `text-label` (small numbers, years, meta, eyebrow). The list's entry numbers and "Say hi" are `font-display` in `text-ink`. Don't add new `text-ink/NN` steps for text; pick a role.
+- **Links are always underlined** (`UNDERLINE`, thickening to 2px on hover), because forest is 1.03:1 against charcoal and colour alone can't mark a link. Where a link wraps a label plus a year or ↗, the underline goes on the label span only. The accent is still links-only (the soldier's cape in P3 is the one exception).
+- **One hover gesture:** the label turns `text-accent`, the underline thickens, and the ↗ nudges 2px up-right, over 150ms `ease-out`. Only colour, decoration and transform change, never layout.
+- **Spacing sits on a 4px grid** — Tailwind steps, not one-offs. Exceptions: the `pt-2.5` number nudge and the `::after` tap-target insets.
+- **Weights:** text 400, headings and titles 500, never bolder. (Lettering painted in the 3D world may be 600.)
+- **Sentence case everywhere** in UI text. Small labels are never uppercase or letter-spaced.
+- **Typefaces, by role.** Instrument Serif (`font-display` and `font-title`, one weight, 400): the name, section headings, entry titles, the Places tab, and the first line of every lettered board in the 3D world (`lettering()` in `src/world/textures.js`). Inter (`font-sans` and `font-label`): everything readable, small numbers, years, meta, and the boards' other lines. Original look only: never the show's logo or lettering.
+- **Panels are printed notices:** `.dispatch` in `index.css` (dark edge, hairline inside), 3px corners. **What floats over the world is glass:** `.glass` (Places, the signs, the bottom bar, and the info cards). On glass, text is `ink` only: nav and label fail AA there. On hover the Places tab melts into its panel and a sign fades to show its landmark (still clickable); the bar never hides.
+- **Landmark set pieces:** each entry has a `kit-<slug>` model in `scripts/world-models.py` and a colour and lettering in `src/world/themes.js`. A model that grows taller or wider needs its footprint in `solidsOf` (`layout.js`) grown too, or the scout swings through it; `test/world-travel.test.jsx` catches that. Adding an entry means adding both (`test/world-models.test.jsx` checks), then `npm run models`.
+- **Skills (`tags`) show only on the boards in the 3D world**, under a "Skills" heading (`skills()` in `themes.js`); an entry with tags needs a board for them. The list view shows them as a visible "Skills" line (`ListEntry`); the world's cards carry them as screen-reader text only.
+- **Two link shapes, and an entry picks one.** `href`: the title is the link (one destination). `links`: a labelled row per destination (FRC's seasons). Neither is fine. Don't give a single-destination entry a `links` array.
+- **The "Now" line is written by hand:** `profile.now` in `site.js`, a list of entry titles (Kevin wants an incoming role on it, which dates can't give).
+- **Years live on the entry**, at the right of the title row. The `meta` line holds org · role, two slots, categorical facts only.
+- **Rules fade to transparent** — `FadingRule`, between entries on a notice board.
+- **Keyboard focus** is a 2px `ink` ring, set once in `index.css`.
 
 ## The Ground
 
-`Ground` (`src/components/Ground.jsx`) wraps the whole page and paints three **fixed** layers beneath it. Fixed, not absolute: the page scrolls _over_ the ground rather than dragging it along. All three are `pointer-events-none` and `aria-hidden`; content sits above them on `z-10`.
+`Ground` (`src/components/Ground.jsx`) wraps the whole page: `relative isolate`, fixed `pointer-events-none aria-hidden` layers at `z-0`, content in a `relative z-10` layer. Fixed, not absolute: the page scrolls over the ground.
 
-1. **Drift** (`.ground-drift`) — four ink-only radial pools on a 64s `ease-in-out alternate` cycle, 3–8% ink. 64s is deliberately past the point where you can catch it moving: the ground is somewhere else than when you landed, without ever having appeared to travel.
-2. **Cursor** (`.ground-cursor`) — one more pool at `var(--mx)`/`var(--my)`, which `Ground` sets from a rAF loop damped at **0.045 per frame**. That damping is the design, not a tuning detail: the pool arrives roughly a second behind the pointer, which is what makes it read as ambient light rather than a spotlight. Skipped entirely without `(hover: hover)`, so it never runs on touch.
-3. **Grain** (`.ground-grain`) — one inline SVG `feTurbulence` tile at 4.2%, shifting on a 6-step loop. Cheapest thing on the page and the one doing the most work: it's what separates "material" from "a CSS gradient". No network request.
+In P1 it holds only the **grain**: one inline SVG `feTurbulence` tile, `multiply` at 5% (it has to multiply on a pale ground, or it vanishes). It's static; the old drift pools, cursor pool and grain step-animation are gone. P2 adds the painted scene planes (sky, mountains, town) inside `Ground`, in the order the PRD gives (§7.1). The wall bands are in the content layer, above the grain, so the wall-face SVG carries its own grain.
 
-**Why this isn't the old Live Ground.** A previous version — three drifting _colored_ blobs, a cursor-tracked glow, and a halftone dot-mask — was torn out for reading generic/templated. This is a deliberate, narrow return of motion, and it differs on every axis that made that one generic: ink only (no second hue), 64s (not seconds), 3–8% (never visible as shapes), grain (not halftone dots), and a cursor pool that lags rather than tracks. Keep it that way. If it ever starts reading as templated again, **cut the cursor layer first** — it's the most expendable and the closest to the old behavior.
+Anything painted here must be sized in px or viewport units (`lvh` from P2), never as a percentage of the document, whose length keeps changing.
 
-The earlier static gradient this replaced sized itself as `120% 60%` of the wrapper, which is the full _document_ height — so every entry added to the page smeared the hero glow further into a vague wash. Anything painted here should be sized in px or anchored to the viewport, never as a percentage of a document whose length keeps changing.
+## Moving between stops
 
-## Scroll Reveal
+Scrolling glides the camera stop by stop. A link to a stop, or Back and Forward, doesn't scroll through the ones between: `useCamera` fades the card you're on, jumps the page unseen, and flies the camera straight there in 1 to 1.5 s (`fly`), pulling back only as far as keeps both places in view. With reduced motion links are left to the browser. Reduced motion for everything else is handled globally in `index.css`.
 
-`Reveal` (`src/components/Reveal.jsx`) fades and lifts (`translate-y-3` → `translate-y-0`, `opacity-0` → `100`) its children into view the first time they cross into the viewport, via `IntersectionObserver`, then leaves them alone — no replay. Used by `Projects` (wraps each project entry) and `Contact` (wraps the footer).
+## Photos
 
-Defaults to `shown = true` if `IntersectionObserver` is unsupported, and immediately shows anything already in view on mount — nothing depends on JS running before first paint for content that would otherwise be visible. `prefers-reduced-motion` is handled globally in `index.css` (it zeroes all transition/animation durations), so `Reveal` needs no reduced-motion logic of its own.
+Org photos go through a pipeline so originals never ship:
 
-`BandHeading` has no entrance of its own — the per-letter stagger was removed in the unslop pass (one entrance on the page is enough).
+1. Drop the original into `photos/<org>/<moment>.jpg` (or `.png`; a second photo in a moment is `<moment>-2`). Originals must be at least 1600px wide.
+2. `npm run photos`. It auto-orients each original (phone photos come out upright), writes `public/assets/orgs/<key>-800.webp` and `-1600.webp` with all metadata stripped, and merges the upright size into `src/data/photos.json`.
+3. Add the photo to a moment in `site.js`: `{ src: "<org>/<moment>", alt: "..." }`. Alt text is required.
+4. Commit the WebPs and `photos.json` (not the original — `photos/` is git-ignored).
 
-Deliberately **not** applied to `Hero` — the first thing a user sees on load shouldn't fade in; `Reveal` is for content encountered by scrolling, which is exactly why it matters more as more projects get added to `site.js`.
+**Clips** are photos with `clip: true`: the picture is the poster, and a silent H.264 recording sits beside it at `public/assets/orgs/<key>.mp4` (under 1.5 MB; `npm run photos` doesn't make it). They play only when pressed and load nothing before that. Everything on BruinPlan and Job Agent is the real app on invented data (a made-up student with mocked responses; made-up postings and the repo's example profile). Never capture a real student's audit, the team's live database or Kevin's real `jobs.json`.
+
+To remove a photo: delete it from `site.js`, delete both WebPs (and its `.mp4`), its `photos.json` key, and delete the original. `test/site-data.test.jsx` fails on any half-done add or removal. Everyone pictured has consented to publication (confirmed 2026-12-21).
 
 ## Layout Notes
 
-The container is 840px (`App.jsx`) — narrower than the original 1180px draft, closer to a text document than a landing page.
+One page: Hero, then three walls — **Experience** (`#experience`), **Projects & Research** (`#work`), **Organizations** (`#orgs`). Contact (`#contact`) sits in the hero, under the banner. Nav: Experience · Projects · Organizations · Contact. Numbering restarts per wall and comes from position.
 
-**One page, two bands.** `Projects` renders every band in `site.js` (`Projects`, then `Research`), separated by 104px. Splitting them onto separate routes was considered and rejected: with a handful of entries it gives two thin pages and costs a router plus SPA-fallback host config, and the single-scroll document form is the concept. The split that will earn its keep later is a **per-entry case study** (`/work/<slug>`) when an entry deserves 800 words — and that one leaves both bands exactly as they are. Don't split by category.
+The hero is a parchment banner hung from a rod (the name blurs into focus letter by letter) beside "The route", a card holding the `Roster`, so every entry is visible on the first screen. Scrolling doesn't move down a page so much as fly over the town: the camera rests over the whole town for the hero, then dives to each landmark while its card sits beside it; each flight pulls back a little mid-way, and further when it crosses a wall into the next section, so the wall's banners show (right of the pin at `lg`, under it below). One scroll, one stop: every stop is at least a screen tall and the page snaps to each (`scroll-snap-type: y mandatory`, put on `<html>` by `Descent`); a card taller than the screen scrolls through before the next snap. The flight takes the last `90vh` before each stop, and the camera glides after the scroll (a damped follow, `LAG` in `useCamera.js`). The map is cel-shaded (ink outlines, one shade per surface, hard shadows down-right), and each landmark is an emblem of its world set piece in its `themes.js` colour (`Landmarks.jsx`; `test/Landmarks.test.jsx` checks every entry has one). Entry and arrival cards are liquid glass (`.glass glass-card`), and skills are chips under a "Skills" heading. Motion is CSS, `IntersectionObserver` and one scroll-driven `requestAnimationFrame`, each behind `prefers-reduced-motion` or an explicit check; nothing waits on it to show content.
 
 Breakpoints:
 
 - Below `md` — everything stacks to one column.
-- `md` (768px) and up — the 44px number column appears next to project/contact content; links stack below the title within that column.
-- `lg` (1024px) and up — the entry number column hangs into the left margin (`lg:-ml-23` = 44px column + 48px gap, in `Projects`), so entry titles line up with the hero text. Only at `lg`: at `md` the page padding is too narrow to hang into. The earlier three-column project row (number / title / links side by side) is gone — links always sit stacked under the title, at every viewport. Don't reintroduce a wider split without discussing it first; the stacked form is a deliberate simplification, not a placeholder.
+- `md` (768px) and up — the Roster goes to three columns, and each entry's 160px stamp column appears beside its dossier.
+- `lg` (1024px) and up — the hero splits into the banner and the route card.
 
-## The BBQ Logo
-
-**Currently unreferenced.** The site is text-only as of the current direction — no component renders this. Left in `public/assets/` rather than deleted in case a future direction wants a graphic mark again; the notes below describe the asset as it exists on disk, not anything currently on the page.
-
-`public/assets/bbq-ink.svg` is the Team 2714 mark, **pre-recolored to the (former) ground** — no CSS filter or blend mode. The fills, in document order:
-
-- Texas silhouette → `#161826`, a touch lighter than the `#0d0a14` ground, so it reads as a faint shape rather than a white slab.
-- The "2714 BBQ" type → `#e9e9ed`, the ink token.
-- The flame → `#F05A28`, the team's orange, untouched.
-
-It was generated from the original `bbq.svg` (black type on a white silhouette) by substituting those eight fills; the path data is byte-identical. The earlier 2a approach — `mix-blend-lighten` plus `invert(1) hue-rotate(180deg)` — is gone, and with it the need for `hue-rotate` to rescue the orange from `invert`. If the logo is ever re-exported, recolor the fills rather than reaching for filters.
+Links always sit stacked under the title. Per-entry case-study pages (`/work/<slug>`) are a non-goal for now; don't split the page by category.
 
 ## Version Control
 
 - Tracked in git, pushed to a private GitHub repo: `kvine11/Personal-Portfolio` (https://github.com/kvine11/Personal-Portfolio).
-- `CLAUDE.local.md` and `.claude/settings.local.json` are intentionally git-ignored — personal/local-only files.
-- The user uses **GitHub Desktop** day-to-day rather than the terminal: edit files → review Changes in GitHub Desktop → write commit message → Commit to main → Push origin.
+- `CLAUDE.local.md`, `.claude/settings.local.json`, `photos/` (photo originals) and `docs/moodboard/` (reference images that must never be committed) are intentionally git-ignored.
+- The user uses **GitHub Desktop** day-to-day rather than the terminal: edit files → review Changes in GitHub Desktop → write commit message → Commit → Push origin.
+- The redesign is built on branch `revamp/p1`. Kevin reviews it locally (`npm run dev`) before it merges to `main` or deploys.
 
 ## Next Steps
 
-- **Tags are user-specified, not inferred.** The current sets were given directly and supersede anything the resume implies. Don't "correct" them against another source.
-- **Descriptions follow "mechanism first, then the concrete result"** and stay to one or two lines. They also shouldn't repeat a tag — FRC's description dropped "pose estimation" when that became a tag. Still expected to get another pass; that's content work in `site.js`, no component changes.
-- Both bands are full. Adding an entry is a `site.js` edit: `title`, `year`, `meta` (if there's an org), `description`, `tags`, and `href`/`links` only if there's something public to link. `PlaceholderEntry` still renders any entry without a `title`, so an open slot is `{}`.
-- **Not every entry has links, by design.** The research band's repositories are private, so those entries carry no `links` key at all and `ProjectEntry` guards on it. Don't add a link that points at nothing to make a row look complete — the `meta` line is what carries the entry.
-- If a future addition isn't shaped like an entry (e.g. a "Skills" section, not another row in a band), that's a layout decision to make deliberately, not to force into a band — bring it up before building it.
-- `github.svg`, `linkedin.svg`, `me.jpeg` and the original `bbq.svg` were removed from `public/assets/` earlier and remain in git history if wanted back.
+- **P2 (painted scene)** and **P3 (motion)** — see PRD §7 and §11, each with a 2-session budget, a minimum shippable set and a fallback.
+- **Tags are user-specified, not inferred.** Don't "correct" them against another source.
+- **Org copy is a default** from the original PRD and each org's site; it grows as Kevin does more in each club. The Beli case slides are embedded from a public Google Slides deck: if its sharing is turned off, the card shows a Google sign-in page.
+- Adding an entry is a `site.js` edit: `title`, then optional `year`, `meta`, `description`, `tags`, `moments`, and `href`/`links` only if there's something public to link. An open slot is `{}` (`PlaceholderEntry` renders it).
+- Descriptions: one or two lines. BruinPlan and Job Agent use Kevin's own wording (2026-12-23), four short parts each, shown by `Showcase`; Kevin confirmed Job Agent's sources and form filling, which its public README doesn't mention yet. Kevin tried that for Rove Miles and went back to the one-liner.
+- If a future addition isn't shaped like an entry, that's a layout decision to make deliberately, not to force into a wall.
 
 ## Skill routing
 
@@ -149,4 +151,4 @@ Key routing rules:
 - When adding error handling, write a test that triggers the error.
 - When adding a conditional (if/else, switch), write tests for BOTH paths.
 - Never commit code that makes existing tests fail.
-- Test what the page promises (which link shape an entry gets, numbering by position, the theme choice persisting), never class names: a design change shouldn't break a test.
+- Test what the page promises (which link shape an entry gets, numbering by position, what the Now line names), never class names: a design change shouldn't break a test.

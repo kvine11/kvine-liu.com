@@ -2,7 +2,7 @@
 export default function Eyebrow({ children, className = "" }) {
   return (
     <div
-      className={`flex items-center gap-3 font-mono text-xs text-label ${className}`}
+      className={`flex items-center gap-3 font-label text-sm text-label ${className}`}
     >
       <span className="block h-px w-7 bg-ink/25" />
       <span>{children}</span>
