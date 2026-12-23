@@ -1,11 +1,12 @@
 // The site's one background track, shared by both views (design: 3d-improvements §7).
-// Off until the visitor turns it on; the choice is remembered. Nothing is created
-// or downloaded before the first start, and sound only ever starts from a gesture.
+// On by default, quietly; turning it off is remembered. Nothing is created or
+// downloaded before the first start, and browsers only let sound start from a
+// gesture, so it begins at the visitor's first click or key press.
 import { useSyncExternalStore } from "react";
 
 export const TRACK = "/audio/red-swan-lofi.mp3";
 const KEY = "music";
-const VOLUME = 0.6;
+const VOLUME = 0.25; // light, ambient: under the page, not over it
 const FADE_S = 1;
 
 let state = { on: read(), status: "idle" }; // status: idle | playing | blocked | error
@@ -17,9 +18,9 @@ let armed = false;
 
 function read() {
   try {
-    return localStorage.getItem(KEY) === "on";
+    return localStorage.getItem(KEY) !== "off";
   } catch {
-    return false; // storage can throw in private modes
+    return true; // storage can throw in private modes
   }
 }
 
