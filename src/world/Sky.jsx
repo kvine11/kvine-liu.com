@@ -1,5 +1,6 @@
-// Everything overhead, held at a hazy late afternoon: a cream-to-slate dome,
-// heavy cumulus that billow as they cross, birds, and one low warm light.
+// Everything overhead: a dome painted in bands that runs day, dusk, night and
+// dawn (daylight.js), heavy cumulus that billow as they cross and take the
+// light of the hour, stars and a moon at night, birds, and one warm light.
 import { useMemo, useRef } from "react";
 import { useFrame, useLoader } from "@react-three/fiber";
 import * as THREE from "three";
@@ -8,32 +9,66 @@ import { mulberry32 } from "./layout";
 import { clock, mood, useShader } from "./paint";
 import { tileNoise } from "./textures";
 import { wet } from "./weather";
+import { daylight } from "./daylight";
 
 const sunAt = (elevationDeg, scale = 1) => {
   const e = (elevationDeg * Math.PI) / 180;
   const flat = Math.hypot(0.36, 0.93);
   return [(0.36 / flat) * Math.cos(e) * scale, Math.sin(e) * scale, (-0.93 / flat) * Math.cos(e) * scale];
 };
-// The painted sun sits lower than the light that casts shadows, so the 40 m
-// walls don't put every ring in shade.
-const SUN_SKY = sunAt(19);
+// The light that casts shadows stays put through the day, so shadows never
+// swing; only its colour and strength follow the hour. The painted sun moves.
 const LIGHT = sunAt(35, 400);
 
-const HAZE = "#dcc9a6";
+const HAZE = "#b8cad8";
+
+// Shared by the dome and the clouds, rewritten each frame from daylight().
+const color = (hex = "#000000") => ({ value: new THREE.Color(hex) });
+const SKY = {
+  zenith: color(), upper: color(), mid: color(), horizon: color(), glow: color(), belt: color(), below: color(HAZE),
+  cloudLit: color(), cloudBody: color(), cloudDark: color(),
+  sunDir: { value: new THREE.Vector3(...sunAt(42)).normalize() },
+  moonDir: { value: new THREE.Vector3(-0.36, 0.64, 0.93).normalize() },
+  stars: { value: 0 },
+};
+// daylight.js writes colours as you'd pick them (sRGB); the shaders work in linear.
+const SRGB = THREE.SRGBColorSpace;
+const COLOURS = ["zenith", "upper", "mid", "horizon", "glow", "belt", "cloudLit", "cloudBody", "cloudDark"];
 
 // What rain does to the light: the sun dims, the sky light and the haze go grey.
-const DRY = { sun: 3.1, sky: new THREE.Color("#bfc2cb"), haze: new THREE.Color(HAZE) };
-const RAINY = { sun: 1.9, sky: new THREE.Color("#a9b2bf"), haze: new THREE.Color("#b9b7ae") };
+const RAIN_SUN = 0.6;
+const RAIN_SKY = new THREE.Color("#a9b2bf");
+const RAIN_HAZE = new THREE.Color("#b9b7ae");
 
-export function SkyAndLight() {
+// In dev, ?hour=30 holds the cycle at that many seconds in (30 is night).
+const HOUR = import.meta.env.DEV ? new URLSearchParams(window.location.search).get("hour") : null;
+
+export function SkyAndLight({ still = false }) {
   const sun = useRef(null);
   const sky = useRef(null);
   const fog = useRef(null);
   useFrame(() => {
+    const d = daylight(HOUR !== null ? Number(HOUR) : clock.value, still);
     const w = wet.value;
-    if (sun.current) sun.current.intensity = DRY.sun + (RAINY.sun - DRY.sun) * w;
-    sky.current?.color.lerpColors(DRY.sky, RAINY.sky, w);
-    fog.current?.color.lerpColors(DRY.haze, RAINY.haze, w);
+    const lit = 1 - d.stars * 0.8; // rain greys a night sky less than a day one
+    for (const k of COLOURS) SKY[k].value.setRGB(...d[k], SRGB);
+    SKY.stars.value = d.stars * (1 - w);
+    SKY.sunDir.value.set(...sunAt(d.elevation)).normalize();
+    mood.value = d.mood;
+    SKY.below.value.setRGB(...d.haze, SRGB).lerp(RAIN_HAZE.clone().multiplyScalar(lit), w);
+    if (fog.current) {
+      fog.current.color.copy(SKY.below.value);
+      fog.current.density = d.fog * (1 + w); // clear air by day, closing in with rain
+    }
+    if (sun.current) {
+      sun.current.color.setRGB(...d.sun, SRGB);
+      sun.current.intensity = d.sunPower * (1 - (1 - RAIN_SUN) * w);
+    }
+    if (sky.current) {
+      sky.current.color.setRGB(...d.sky, SRGB).lerp(RAIN_SKY.clone().multiplyScalar(lit), w);
+      sky.current.groundColor.setRGB(...d.ground, SRGB);
+      sky.current.intensity = d.skyPower;
+    }
   });
   return (
     <>
@@ -42,12 +77,12 @@ export function SkyAndLight() {
       <Clouds low />
       <Birds />
       <fogExp2 ref={fog} attach="fog" args={[HAZE, 0.00155]} />
-      <hemisphereLight ref={sky} args={["#bfc2cb", "#97836a", 1.95]} />
+      <hemisphereLight ref={sky} args={["#c6d6e6", "#8f8466", 2]} />
       <directionalLight
         ref={sun}
-        color="#ffdca8"
+        color="#fff1d6"
         position={LIGHT}
-        intensity={3.1}
+        intensity={3.2}
         castShadow
         shadow-mapSize={[4096, 4096]}
         shadow-bias={-0.0003}
@@ -62,39 +97,43 @@ export function SkyAndLight() {
   );
 }
 
-const color = (hex) => ({ value: new THREE.Color(hex) });
-
 function Dome() {
   const material = useShader({
     side: THREE.BackSide,
     depthWrite: false,
-    uniforms: {
-      uTime: clock,
-      uWet: wet,
-      uNoise: { value: tileNoise() },
-      zenith: color("#5f8291"),
-      mid: color("#a9b8ae"),
-      low: color("#ecd6a8"),
-      below: color(HAZE),
-      sunDir: { value: new THREE.Vector3(...SUN_SKY).normalize() },
-    },
+    uniforms: { uTime: clock, uWet: wet, uNoise: { value: tileNoise() }, ...SKY },
     vertexShader: `varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: `
-      uniform float uTime, uWet; uniform sampler2D uNoise;
-      uniform vec3 zenith, mid, low, below, sunDir; varying vec3 vDir;
+      uniform float uTime, uWet, stars; uniform sampler2D uNoise;
+      uniform vec3 zenith, upper, mid, horizon, glow, belt, below, cloudBody, sunDir, moonDir; varying vec3 vDir;
       void main(){
         vec3 dir = normalize(vDir);
         float s = max(dot(dir, sunDir), 0.0);
         // Washes laid unevenly, so the bands never read as a gradient fill.
         float wash = texture2D(uNoise, dir.xz / (max(dir.y, 0.0) + 0.6) * 0.22 + uTime * 0.0006).r - 0.5;
         float h = dir.y + wash * 0.12 * smoothstep(0.0, 0.2, dir.y);
-        vec3 c = mix(low, mid, smoothstep(0.02, 0.3, h));
-        c = mix(c, zenith, smoothstep(0.22, 0.85, h));
+        // Four bands from the horizon up.
+        vec3 c = mix(horizon, mid, smoothstep(0.0, 0.14, h));
+        c = mix(c, upper, smoothstep(0.1, 0.42, h));
+        c = mix(c, zenith, smoothstep(0.36, 0.95, h));
+        // Toward the sun the low sky warms; away from it a cooler belt.
+        float side = dot(normalize(dir.xz + 1e-4), normalize(sunDir.xz + 1e-4)) * 0.5 + 0.5;
+        float low = 1.0 - smoothstep(0.0, 0.5, h);
+        c = mix(c, belt, (1.0 - side) * low * 0.55);
+        c = mix(c, glow, pow(side, 3.0) * low * 0.65);
         // A thin, broken veil of high cloud.
-        c = mix(c, vec3(0.93, 0.87, 0.74), smoothstep(0.06, 0.3, wash) * smoothstep(0.1, 0.35, h) * 0.45);
-        c += vec3(1.0, 0.8, 0.48) * (smoothstep(0.9986, 0.9992, s) * 0.8 + pow(s, 40.0) * 0.35 + pow(s, 5.0) * 0.16) * (1.0 - 0.85 * uWet);
-        // Rain: an overcast of grey-blue, lighter toward the horizon.
-        c = mix(c, mix(vec3(0.66, 0.67, 0.66), vec3(0.42, 0.47, 0.53), smoothstep(0.0, 0.7, h)), uWet * 0.8);
+        c = mix(c, mix(cloudBody, glow, 0.4), smoothstep(0.06, 0.3, wash) * smoothstep(0.1, 0.35, h) * 0.3);
+        // Stars, twinkling, and a moon.
+        vec3 cell = floor(dir * 420.0);
+        float r = fract(sin(dot(cell, vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+        float twinkle = 0.55 + 0.45 * sin(uTime * (1.5 + r * 3.0) + r * 60.0);
+        c += vec3(0.9, 0.93, 1.0) * step(0.9972, r) * twinkle * smoothstep(0.04, 0.3, h) * stars;
+        float m = max(dot(dir, moonDir), 0.0);
+        c += vec3(0.92, 0.94, 1.0) * (smoothstep(0.99955, 0.9998, m) * 0.9 + pow(m, 300.0) * 0.12) * stars;
+        c += glow * (smoothstep(0.9986, 0.9992, s) * 0.8 + pow(s, 40.0) * 0.35 + pow(s, 5.0) * 0.16) * (1.0 - 0.85 * uWet);
+        // Rain: an overcast of grey-blue, lighter toward the horizon, dimmer by night.
+        float day = 1.0 - stars * 0.8;
+        c = mix(c, mix(vec3(0.66, 0.67, 0.66), vec3(0.42, 0.47, 0.53), smoothstep(0.0, 0.7, h)) * day, uWet * 0.8);
         c = mix(c, below, smoothstep(0.03, -0.05, dir.y));
         gl_FragColor = vec4(c, 1.0);
         #include <colorspace_fragment>
@@ -136,7 +175,7 @@ function Clouds({ low = false }) {
     return g;
   }, []);
   const uniforms = useMemo(
-    () => ({ uTime: clock, uWet: wet, uNoise: { value: tileNoise() }, map: { value: map }, sunDir: { value: new THREE.Vector3(...SUN_SKY).normalize() } }),
+    () => ({ uTime: clock, uWet: wet, uNoise: { value: tileNoise() }, map: { value: map }, ...SKY }),
     [map]
   );
   const material = useShader({
@@ -162,7 +201,8 @@ function Clouds({ low = false }) {
         gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: `
-        uniform float uTime, uWet; uniform sampler2D map, uNoise; uniform vec3 sunDir;
+        uniform float uTime, uWet; uniform sampler2D map, uNoise;
+        uniform vec3 sunDir, glow, below, cloudLit, cloudBody, cloudDark;
         varying vec2 vUv, vCell; varying float vSeed, vSide, vUp; varying vec3 vDir;
         vec4 cloud(vec2 uv){ return texture2D(map, (vCell + clamp(uv, 0.01, 0.99)) / vec2(2.0, 3.0)); }
         void main(){
@@ -174,15 +214,11 @@ function Clouds({ low = false }) {
           float l = t.r;
           // Three tones with soft-brushed borders, and a shaded flat base.
           l += (vUp - 0.3) * 0.22 + fine.x * 0.12;
-          vec3 dark = vec3(0.47, 0.47, 0.5);
-          vec3 body = vec3(0.8, 0.71, 0.58);
-          vec3 lit = vec3(1.0, 0.94, 0.8);
-          vec3 c = mix(dark, body, smoothstep(0.42, 0.7, l));
-          c = mix(c, lit, smoothstep(0.7, 0.9, l));
+          vec3 c = mix(cloudDark, cloudBody, smoothstep(0.42, 0.7, l));
+          c = mix(c, cloudLit, smoothstep(0.7, 0.9, l));
           float sun = max(dot(vDir, sunDir), 0.0);
-          c += (1.0 - smoothstep(0.35, 0.95, t.a)) * pow(sun, 6.0) * vec3(1.0, 0.85, 0.6) * 0.5; // backlit rim
-          vec3 haze = vec3(0.86, 0.72, 0.5);
-          c = mix(haze, c, smoothstep(0.0, 0.3, vDir.y) * 0.9);
+          c += (1.0 - smoothstep(0.35, 0.95, t.a)) * pow(sun, 6.0) * glow * 0.5; // backlit rim
+          c = mix(below, c, smoothstep(0.0, 0.3, vDir.y) * 0.9);
           // Rain clouds: darker, greyer and denser.
           c = mix(c, vec3(dot(c, vec3(0.33))) * vec3(0.7, 0.72, 0.78), uWet * 0.85);
           gl_FragColor = vec4(c, min(1.0, smoothstep(0.08, 0.55, t.a) * (1.0 + 0.3 * uWet)) * smoothstep(0.0, 0.1, vUp));
@@ -216,7 +252,7 @@ function Birds() {
   }, []);
   const material = useShader({
       side: THREE.DoubleSide,
-      uniforms: { uTime: clock, uMood: mood },
+      uniforms: { uTime: clock, uMood: mood, stars: SKY.stars },
       vertexShader: `
         #include <common>
         #include <logdepthbuf_pars_vertex>
@@ -238,10 +274,10 @@ function Birds() {
       fragmentShader: `
         #include <common>
         #include <logdepthbuf_pars_fragment>
-        uniform float uMood; varying float vShade;
+        uniform float uMood, stars; varying float vShade;
         void main(){
           #include <logdepthbuf_fragment>
-          gl_FragColor = vec4(mix(mix(vec3(0.95), vec3(1.0, 0.82, 0.66), uMood), vec3(0.24, 0.27, 0.34), smoothstep(0.55, 0.8, vShade)), 1.0);
+          gl_FragColor = vec4(mix(mix(vec3(0.95), vec3(1.0, 0.82, 0.66), uMood), vec3(0.24, 0.27, 0.34), smoothstep(0.55, 0.8, vShade)) * (1.0 - 0.8 * stars), 1.0); // dark against a night sky
         }`,
   });
   return <mesh geometry={geometry} frustumCulled={false} material={material} />;
