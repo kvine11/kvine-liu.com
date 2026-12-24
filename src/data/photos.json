@@ -27,6 +27,14 @@
     "width": 2048,
     "height": 1536
   },
+  "grc/in-n-out": {
+    "width": 3000,
+    "height": 2250
+  },
+  "grc/smile-hotdog": {
+    "width": 3000,
+    "height": 2250
+  },
   "job-agent/board": {
     "width": 1840,
     "height": 1150

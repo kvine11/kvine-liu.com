@@ -273,6 +273,24 @@ export const bands = [
             embed:
               "https://docs.google.com/presentation/d/1iBQ5GIKsN-jcK9GFlN-J8tcL1ESmiloeIXFjm0rPgRg/embed",
           },
+          {
+            title: "In-N-Out",
+            photos: [
+              {
+                src: "grc/in-n-out",
+                alt: "Seven GRC members squeezed into a selfie around a small table with trays of food",
+              },
+            ],
+          },
+          {
+            title: "Smile Hotdog",
+            photos: [
+              {
+                src: "grc/smile-hotdog",
+                alt: "Three GRC members taking a night selfie with a paper boat of corn dogs, two of them sticking their tongues out",
+              },
+            ],
+          },
         ],
       },
       {
