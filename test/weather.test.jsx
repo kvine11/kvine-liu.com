@@ -30,7 +30,7 @@ describe("weather", () => {
       for (const s of trace) expect(s.rained).toBeLessThanOrEqual(RAIN.share * s.elapsed + 1e-6);
       expect(trace.at(-1).rained).toBeGreaterThan(0);
     }
-  });
+  }, 20000); // 50 two-hour runs: well over 5 s on a slow CI machine
 
   it("eases wet in and out over the fade", () => {
     const trace = run(3, 1200);
