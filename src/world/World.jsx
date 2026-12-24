@@ -344,7 +344,7 @@ const Markers = memo(function Markers({ markers, ring, sim, onPick, dim }) {
           onClick={() => onPick(m.id)}
           className={`${dim ? "opacity-40" : ""} group flex cursor-pointer flex-col items-center transition-opacity duration-200 ease-out`}
         >
-          <span className="sign flex items-center gap-2 py-1.5 pr-4 pl-3 transition-opacity duration-200 ease-out group-hover:opacity-0">
+          <span className="sign flex items-center gap-2 py-1.5 pr-4 pl-3">
             <Crest ring={m.ring} />
             <span className="font-title text-[19px] leading-6 font-medium whitespace-nowrap text-ink">{m.label}</span>
           </span>
