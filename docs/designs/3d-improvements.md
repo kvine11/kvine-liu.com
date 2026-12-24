@@ -100,8 +100,9 @@ they are.
         chrome.
     *   It never starts by itself on page load (browsers block that). It plays only after the
         visitor presses the toggle.
-    *   The choice is remembered on the next visit. If it was on, the track starts at the
-        visitor's first click or key press, since browsers allow sound only after one.
+    *   The choice is remembered on the next visit. If it is on, the track tries to start as
+        the page loads; where the browser refuses sound before a gesture, it starts at the
+        visitor's first press, tap or key.
     *   It fades in and out over about 1 s, pauses when the tab is hidden, and the audio file
         isn't downloaded until the first time sound is turned on.
 6.  **Speed holds.**
@@ -355,11 +356,12 @@ Kits arrive later and only add props, so the faceting is removed in our own mode
 *   **Starting.**
     *   Pressing the toggle starts the track at once, because the press counts as the gesture
         browsers require.
-    *   On a later visit with the setting on, `music.js` listens for the visitor's first `click`
-        or `keydown` (phones don't count `pointerdown` as a gesture that may start sound) and
-        starts then. A first press on the toggle itself is left to the toggle.
-    *   The `<audio>` element is created, and the file requested, only at that first start
-        (`preload="none"`).
+    *   With the setting on, `music.js` tries to start at load. If `play()` is refused, it
+        retries at the first `pointerdown`, `touchend`, `click` or `keydown` (a touch
+        `pointerdown` isn't a gesture that may start sound, so it fails and keeps waiting).
+        A first press on the toggle itself is left to the toggle.
+    *   The `<audio>` element is created at that first try (`preload="auto"`), so the file is
+        already buffering when the gesture comes.
 *   **Fades.** The element runs through a Web Audio `GainNode`, and fades ramp the gain over
     about 1 s. iOS Safari ignores `audio.volume`, so a volume fade there would do nothing.
 *   **Hidden tab.** The track fades out and pauses on `visibilitychange` to hidden, and resumes
@@ -524,9 +526,10 @@ All work is on branch `3d_improvements`, cut from `interactive_portfolio` at `4a
         throw in private modes.
     *   **API:** `subscribe(fn)`, `getSnapshot()`, `toggle()`, `useMusic()` (a
         `useSyncExternalStore` wrapper).
-    *   **First start:** the `<audio src="/audio/red-swan-lofi.mp3" loop preload="none">` element
+    *   **First start:** the `<audio src="/audio/red-swan-lofi.mp3" loop preload="auto">` element
         and its `AudioContext → MediaElementSource → GainNode → destination` chain are created
-        here, inside a user gesture.
+        at the first try, at load. `resume()` isn't awaited, since it can stay pending until a
+        gesture.
     *   **Fades:** ramp the gain from 0 to 0.6 over 1 s with `linearRampToValueAtTime`, and back to
         0 before `pause()`.
     *   **Remembered on:** if `on` is stored, arm a `click` / `keydown` listener on `window`
