@@ -39,6 +39,13 @@ export default function World({ target, reducedMotion, onFail, onList, onReady, 
   const world = useMemo(() => layoutWorld(bands), []);
   const touch = useMemo(() => window.matchMedia?.("(pointer: coarse)").matches ?? false, []);
   const [card, setCard] = useState(null);
+  // The signs, the card and the bar wait for the first frame, so nothing
+  // shows over the loading screen or ahead of the scene; then they fade in.
+  const [shown, setShown] = useState(false);
+  const ready = useCallback(() => {
+    setShown(true);
+    onReady();
+  }, [onReady]);
   const [here, setHere] = useState(null); // where you are, or where you're headed
   const [ring, setRing] = useState("field");
   // Quality steps down (0 to 3) when frames run slow; touch starts one down.
@@ -204,8 +211,8 @@ export default function World({ target, reducedMotion, onFail, onList, onReady, 
           {world.landmarks.map((l, i) => (
             <Landmark key={l.slug} landmark={l} index={i} />
           ))}
-          <Rig world={world} sim={sim} still={reducedMotion} onReady={onReady} onFail={onFail} onArrive={arrive} onRing={setRing} />
-          <Markers markers={markers} ring={ring} sim={sim} onPick={travelTo} dim={card !== null} />
+          <Rig world={world} sim={sim} still={reducedMotion} onReady={ready} onFail={onFail} onArrive={arrive} onRing={setRing} />
+          {shown && <Markers markers={markers} ring={ring} sim={sim} onPick={travelTo} dim={card !== null} />}
           <Ink light={touch} quality={quality} />
         </Canvas>
         {/* A soft vignette, like a painted frame's falloff. */}
@@ -218,7 +225,7 @@ export default function World({ target, reducedMotion, onFail, onList, onReady, 
 
       {/* One bar for every control: home and sound, then the route between
           Previous and Next. On a phone the route's first dot is home. */}
-      <div className="absolute inset-x-3 bottom-3 z-10 flex items-center justify-center md:bottom-4">
+      <div className={`${shown ? "part-in" : "invisible"} absolute inset-x-3 bottom-3 z-10 flex items-center justify-center md:bottom-4`}>
         <div className="relative isolate flex w-full max-w-[22rem] items-center p-1.5 md:w-auto md:max-w-none">
           {/* The glass is its own layer, so nothing over the bar sits inside its blur. */}
           <span aria-hidden="true" className="glass pointer-events-none absolute inset-0 -z-10" />
@@ -256,7 +263,7 @@ export default function World({ target, reducedMotion, onFail, onList, onReady, 
         </div>
       </div>
 
-      {card && <Card id={card} onClose={closeCard} />}
+      {shown && card && <Card id={card} onClose={closeCard} />}
     </div>
   );
 }
@@ -342,7 +349,7 @@ const Markers = memo(function Markers({ markers, ring, sim, onPick, dim }) {
           aria-hidden="true"
           onPointerDown={(e) => e.stopPropagation()}
           onClick={() => onPick(m.id)}
-          className={`${dim ? "opacity-40" : ""} group flex cursor-pointer flex-col items-center transition-opacity duration-200 ease-out`}
+          className={`${dim ? "opacity-40" : ""} part-in group flex cursor-pointer flex-col items-center transition-opacity duration-200 ease-out`}
         >
           <span className="sign flex items-center gap-2 py-1.5 pr-4 pl-3">
             <Crest ring={m.ring} />
