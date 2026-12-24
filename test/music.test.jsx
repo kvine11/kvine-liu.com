@@ -44,7 +44,7 @@ beforeEach(() => {
   vi.stubGlobal("Audio", FakeAudio);
   window.AudioContext = FakeContext;
   localStorage.clear();
-  localStorage.setItem("music", "off"); // most tests start from a visitor who turned it off
+  localStorage.setItem("music-v2", "off"); // most tests start from a visitor who turned it off
   music._reset();
 });
 afterEach(() => {
@@ -66,6 +66,13 @@ describe("music", () => {
     expect(music.getSnapshot().status).toBe("playing");
   });
 
+  it("forgets an off saved back when the default was off", () => {
+    localStorage.clear();
+    localStorage.setItem("music", "off");
+    music._reset();
+    expect(music.getSnapshot().on).toBe(true);
+  });
+
   it("stays silent and creates nothing once turned off", () => {
     music.init();
     expect(music.getSnapshot()).toMatchObject({ on: false, status: "idle" });
@@ -80,17 +87,17 @@ describe("music", () => {
     expect(created[0].src).toBe(music.TRACK);
     expect(created[0].loop).toBe(true);
     expect(music.getSnapshot()).toMatchObject({ on: true, status: "playing" });
-    expect(localStorage.getItem("music")).toBe("on");
+    expect(localStorage.getItem("music-v2")).toBe("on");
     music.toggle();
     await flush();
-    expect(localStorage.getItem("music")).toBe("off");
+    expect(localStorage.getItem("music-v2")).toBe("off");
     music.toggle();
     await flush();
     expect(created).toHaveLength(1);
   });
 
   it("a remembered on waits for the first click, not before", async () => {
-    localStorage.setItem("music", "on");
+    localStorage.setItem("music-v2", "on");
     music._reset();
     music.init();
     expect(created).toHaveLength(0);
@@ -101,7 +108,7 @@ describe("music", () => {
   });
 
   it("a first click on the toggle itself doesn't start and stop the track", async () => {
-    localStorage.setItem("music", "on");
+    localStorage.setItem("music-v2", "on");
     music._reset();
     music.init();
     render(<MusicToggle />);
@@ -114,7 +121,7 @@ describe("music", () => {
 
   it("a blocked start waits for a gesture; a failure turns it off and keeps the setting", async () => {
     playResult = () => Promise.reject(Object.assign(new Error("no"), { name: "NotAllowedError" }));
-    localStorage.setItem("music", "on");
+    localStorage.setItem("music-v2", "on");
     music._reset();
     music.init();
     fireEvent.keyDown(window, { key: "a" });
@@ -125,7 +132,7 @@ describe("music", () => {
     fireEvent.click(document.body);
     await flush();
     expect(music.getSnapshot()).toMatchObject({ on: false, status: "error" });
-    expect(localStorage.getItem("music")).toBe("on");
+    expect(localStorage.getItem("music-v2")).toBe("on");
   });
 
   it("a load error turns it off", async () => {
