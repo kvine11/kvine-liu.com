@@ -248,8 +248,8 @@ export default function World({ target, reducedMotion, onFail, onList, onReady, 
           {/* The way out to the list, with its key, so nobody has to find it. */}
           <button type="button" onClick={() => onList(here === "board" ? null : here)} className={`${BAR_BUTTON} group max-md:px-2`}>
             <span className={`${UNDERLINE} group-hover:decoration-2`}>
-              <span className="md:hidden">List</span>
-              <span className="max-md:hidden">List view</span>
+              <span className="md:hidden">Quick</span>
+              <span className="max-md:hidden">Quick view</span>
             </span>
             <kbd aria-hidden="true" className={`${KEYCAP} max-md:hidden`}>L</kbd>
           </button>
