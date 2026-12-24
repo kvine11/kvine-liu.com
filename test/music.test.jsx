@@ -16,6 +16,7 @@ class FakeAudio {
     this.handlers[type] = fn;
   }
   play() {
+    this.plays = (this.plays ?? 0) + 1;
     const r = playResult();
     return r.then(() => void (this.paused = false));
   }
@@ -36,6 +37,7 @@ class FakeContext {
   }
 }
 
+const BLOCKED = Object.assign(new Error("no"), { name: "NotAllowedError" });
 const flush = () => act(() => Promise.resolve().then(() => Promise.resolve()));
 
 beforeEach(() => {
@@ -54,13 +56,24 @@ afterEach(() => {
 });
 
 describe("music", () => {
-  it("is on by default, quietly, and waits for the first click", async () => {
+  it("is on by default and starts as the page loads where the browser allows it", async () => {
     localStorage.clear();
     music._reset();
     music.init();
-    expect(music.getSnapshot()).toMatchObject({ on: true, status: "idle" });
-    expect(created).toHaveLength(0);
-    fireEvent.click(document.body);
+    await flush();
+    expect(created).toHaveLength(1);
+    expect(music.getSnapshot()).toMatchObject({ on: true, status: "playing" });
+  });
+
+  it("a start refused at load waits for the first mouse press", async () => {
+    playResult = () => Promise.reject(BLOCKED);
+    localStorage.clear();
+    music._reset();
+    music.init();
+    await flush();
+    expect(music.getSnapshot()).toMatchObject({ on: true, status: "blocked" });
+    playResult = () => Promise.resolve();
+    fireEvent.pointerDown(document.body);
     await flush();
     expect(created).toHaveLength(1);
     expect(music.getSnapshot().status).toBe("playing");
@@ -96,31 +109,22 @@ describe("music", () => {
     expect(created).toHaveLength(1);
   });
 
-  it("a remembered on waits for the first click, not before", async () => {
-    localStorage.setItem("music-v2", "on");
-    music._reset();
-    music.init();
-    expect(created).toHaveLength(0);
-    fireEvent.click(document.body);
-    await flush();
-    expect(created).toHaveLength(1);
-    expect(music.getSnapshot().status).toBe("playing");
-  });
-
   it("a first click on the toggle itself doesn't start and stop the track", async () => {
+    playResult = () => Promise.reject(BLOCKED);
     localStorage.setItem("music-v2", "on");
     music._reset();
     music.init();
+    await flush();
     render(<MusicToggle />);
     fireEvent.click(screen.getByRole("button", { name: "Music" }));
     await flush();
-    // The click is the toggle's: it turns the remembered "on" off and starts nothing.
-    expect(created).toHaveLength(0);
+    // The click is the toggle's: it turns the remembered "on" off and plays nothing more.
+    expect(created[0].plays).toBe(1);
     expect(music.getSnapshot().on).toBe(false);
   });
 
   it("a blocked start waits for a gesture; a failure turns it off and keeps the setting", async () => {
-    playResult = () => Promise.reject(Object.assign(new Error("no"), { name: "NotAllowedError" }));
+    playResult = () => Promise.reject(BLOCKED);
     localStorage.setItem("music-v2", "on");
     music._reset();
     music.init();

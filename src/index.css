@@ -220,6 +220,28 @@
 .edge[data-lit] .edge-lit {
   clip-path: inset(0);
 }
+/* The loading scout: a pendulum over a skyline sliding left. Transforms only,
+   so the compositor runs them; reduced motion leaves him hanging still. */
+.loading-skyline {
+  animation: loading-skyline 6s linear infinite;
+}
+@keyframes loading-skyline {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.loading-swing {
+  transform-origin: top center;
+  animation: loading-swing 0.9s ease-in-out infinite alternate;
+}
+@keyframes loading-swing {
+  from {
+    transform: rotate(-32deg);
+  }
+  to {
+    transform: rotate(32deg);
+  }
+}
 .part-in {
   animation: part-in 300ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }

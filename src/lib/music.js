@@ -1,7 +1,7 @@
 // The site's one background track, shared by both views (design: 3d-improvements §7).
-// On by default, quietly; turning it off is remembered. Nothing is created or
-// downloaded before the first start, and browsers only let sound start from a
-// gesture, so it begins at the visitor's first click or key press.
+// On by default, quietly; turning it off is remembered. It tries to start as
+// the page loads; most browsers only allow sound after a gesture, so where that
+// is refused it starts at the visitor's first press, tap or key.
 import { useSyncExternalStore } from "react";
 
 export const TRACK = "/audio/red-swan-lofi.mp3";
@@ -48,7 +48,7 @@ function build() {
   audio = new Audio();
   audio.src = TRACK;
   audio.loop = true;
-  audio.preload = "none";
+  audio.preload = "auto"; // buffer now, so a blocked start plays the moment it's allowed
   audio.addEventListener("error", () => set({ on: false, status: "error" }));
   const AC = window.AudioContext ?? window.webkitAudioContext;
   if (AC) {
@@ -70,8 +70,11 @@ function ramp(to) {
 async function start() {
   if (!audio) build();
   try {
-    await ctx?.resume();
-    await audio.play();
+    const playing = audio.play();
+    // Not awaited: without a gesture resume() can stay pending forever, while
+    // play() rejects at once, and that rejection is what arms the gesture wait.
+    ctx?.resume();
+    await playing;
     ramp(VOLUME);
     disarm();
     set({ status: "playing" });
@@ -105,23 +108,23 @@ export function toggle() {
   }
 }
 
-// A remembered "on" starts at the first click or key press. Phones don't
-// count pointerdown as a gesture that may start sound. A press on the toggle
-// itself is left to the toggle, or it would start and then stop the track.
+// A blocked start retries at the first press. A mouse press counts at once;
+// a touch only counts when it ends, so touchend and click cover phones (a touch
+// pointerdown just fails and keeps waiting). A press on the toggle itself is
+// left to the toggle, or it would start and then stop the track.
 function onGesture(e) {
   if (e.target?.closest?.("[data-music-toggle]")) return;
   if (state.on && state.status !== "playing") start();
 }
+const GESTURES = ["pointerdown", "touchend", "click", "keydown"];
 function arm() {
   if (armed) return;
   armed = true;
-  window.addEventListener("click", onGesture, true);
-  window.addEventListener("keydown", onGesture, true);
+  GESTURES.forEach((type) => window.addEventListener(type, onGesture, true));
 }
 function disarm() {
   armed = false;
-  window.removeEventListener("click", onGesture, true);
-  window.removeEventListener("keydown", onGesture, true);
+  GESTURES.forEach((type) => window.removeEventListener(type, onGesture, true));
 }
 
 function onVisibility() {
@@ -132,7 +135,10 @@ function onVisibility() {
 
 export function init() {
   document.addEventListener("visibilitychange", onVisibility);
-  if (state.on) arm();
+  if (state.on) {
+    arm();
+    start();
+  }
 }
 
 // Tests only: forget everything.
