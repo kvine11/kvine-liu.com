@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import App from "../src/App";
+import App, { reveal } from "../src/App";
 import { bands, navLinks } from "../src/data/site";
 import { slugify } from "../src/lib/slug";
 
@@ -146,5 +146,34 @@ describe("App, world view", () => {
     fireEvent.click(screen.getByRole("button", { name: "Enter the world" }));
     expect(window.location.search).toBe("?world");
     expect(await screen.findByTestId("world")).toBeInTheDocument();
+  });
+
+  it("E from the list enters the world, but not with a modifier", async () => {
+    history.replaceState(null, "", "/?list");
+    render(<App />);
+    fireEvent.keyDown(window, { code: "KeyE", metaKey: true });
+    expect(window.location.search).toBe("?list");
+    fireEvent.keyDown(window, { code: "KeyE" });
+    expect(window.location.search).toBe("?world");
+    expect(await screen.findByTestId("world")).toBeInTheDocument();
+  });
+});
+
+describe("reveal", () => {
+  afterEach(() => delete document.startViewTransition);
+
+  it("swaps at once where the browser has no view transitions", () => {
+    const update = vi.fn();
+    reveal(update, "bottom");
+    expect(update).toHaveBeenCalledOnce();
+  });
+
+  it("runs the swap inside a view transition, from the bar's edge with no button focused", () => {
+    document.startViewTransition = vi.fn((fn) => fn());
+    const update = vi.fn();
+    reveal(update, "bottom");
+    expect(document.startViewTransition).toHaveBeenCalledOnce();
+    expect(update).toHaveBeenCalledOnce();
+    expect(document.documentElement.style.getPropertyValue("--reveal-y")).toBe(`${window.innerHeight}px`);
   });
 });

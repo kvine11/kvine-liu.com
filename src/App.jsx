@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import Ground from "./components/Ground";
 import NavBar from "./components/NavBar";
 import Hero from "./components/Hero";
@@ -47,8 +48,20 @@ export default function App() {
   const toList = useCallback((slug) => {
     history.replaceState(null, "", `?list${slug ? `#${slug}` : ""}`);
     landing.current = { id: slug, focus: true };
-    setView("list");
+    reveal(() => setView("list"), "bottom");
   }, []);
+
+  // E enters the world from the list, as L leaves it.
+  useEffect(() => {
+    if (view !== "list" || !init.webgl) return;
+    const keydown = (e) => {
+      if (e.code !== "KeyE" || e.metaKey || e.ctrlKey || e.altKey || e.target.isContentEditable) return;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      toWorld(slugInView());
+    };
+    window.addEventListener("keydown", keydown);
+    return () => window.removeEventListener("keydown", keydown);
+  });
 
   const fail = useCallback(() => {
     setFailed(true);
@@ -57,9 +70,11 @@ export default function App() {
 
   const toWorld = (slug) => {
     history.replaceState(null, "", `?world${slug ? `#${slug}` : ""}`);
-    setFailed(false);
-    setTarget(slug);
-    setView("world");
+    reveal(() => {
+      setFailed(false);
+      setTarget(slug);
+      setView("world");
+    }, "top");
   };
 
   return (
@@ -89,6 +104,23 @@ export default function App() {
       </div>
     </>
   );
+}
+
+// The next view opens as a circle from the button that was pressed (or, from
+// the L key, the edge its bar sits on) over the old one, which sinks back. The
+// browser animates snapshots of the two, so nothing redraws while it runs.
+// Without the API, or with reduced motion, the views just swap.
+export function reveal(update, edge) {
+  if (!document.startViewTransition || prefersReducedMotion()) return update();
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  const box = document.activeElement?.getBoundingClientRect?.();
+  const [x, y] = box?.width > 1 ? [box.x + box.width / 2, box.y + box.height / 2] : [w / 2, edge === "top" ? 0 : h];
+  const root = document.documentElement.style;
+  root.setProperty("--reveal-x", `${x}px`);
+  root.setProperty("--reveal-y", `${y}px`);
+  root.setProperty("--reveal-r", `${Math.hypot(Math.max(x, w - x), Math.max(y, h - y))}px`);
+  document.startViewTransition(() => flushSync(update));
 }
 
 // The entry on the reading line (useInView's LINE), so "Enter the world" opens there.
