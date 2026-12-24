@@ -5,7 +5,8 @@
 import { useSyncExternalStore } from "react";
 
 export const TRACK = "/audio/red-swan-lofi.mp3";
-const KEY = "music";
+// Renamed when the default turned on, so an "off" saved under the old default is forgotten.
+const KEY = "music-v2";
 const VOLUME = 0.25; // light, ambient: under the page, not over it
 const FADE_S = 1;
 
