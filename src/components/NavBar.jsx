@@ -1,5 +1,5 @@
 import { navLinks } from "../data/site";
-import { UNDERLINE } from "../lib/styles";
+import { KEYCAP, UNDERLINE } from "../lib/styles";
 import ScoutMark from "./ScoutMark";
 import MusicToggle from "./MusicToggle";
 
@@ -30,6 +30,8 @@ export default function NavBar({ webgl = false, onEnterWorld }) {
       {webgl && (
         <button type="button" onClick={onEnterWorld} className={`${ITEM} cursor-pointer`}>
           Enter the world
+          {/* Its key (E, in App.jsx). A keycap isn't underlined: it's an inline box. */}
+          <kbd aria-hidden="true" className={`${KEYCAP} ml-2 max-md:hidden`}>E</kbd>
         </button>
       )}
       <MusicToggle className="-my-2 -mr-3" />

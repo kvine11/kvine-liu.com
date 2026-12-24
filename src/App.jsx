@@ -51,6 +51,18 @@ export default function App() {
     reveal(() => setView("list"), "bottom");
   }, []);
 
+  // E enters the world from the list, as L leaves it.
+  useEffect(() => {
+    if (view !== "list" || !init.webgl) return;
+    const keydown = (e) => {
+      if (e.code !== "KeyE" || e.metaKey || e.ctrlKey || e.altKey || e.target.isContentEditable) return;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+      toWorld(slugInView());
+    };
+    window.addEventListener("keydown", keydown);
+    return () => window.removeEventListener("keydown", keydown);
+  });
+
   const fail = useCallback(() => {
     setFailed(true);
     toList(null);

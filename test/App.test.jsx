@@ -147,6 +147,16 @@ describe("App, world view", () => {
     expect(window.location.search).toBe("?world");
     expect(await screen.findByTestId("world")).toBeInTheDocument();
   });
+
+  it("E from the list enters the world, but not with a modifier", async () => {
+    history.replaceState(null, "", "/?list");
+    render(<App />);
+    fireEvent.keyDown(window, { code: "KeyE", metaKey: true });
+    expect(window.location.search).toBe("?list");
+    fireEvent.keyDown(window, { code: "KeyE" });
+    expect(window.location.search).toBe("?world");
+    expect(await screen.findByTestId("world")).toBeInTheDocument();
+  });
 });
 
 describe("reveal", () => {
